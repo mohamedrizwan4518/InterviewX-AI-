@@ -175,11 +175,12 @@ export function CodingStudioPanel({ sessionId }: { sessionId?: string }) {
       {/* Actions & Output */}
       <div className="border-t border-slate-800 bg-navy-900 p-3 space-y-2.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <input
+          <textarea
+            rows={2}
             value={stdin}
             onChange={(e) => setStdin(e.target.value)}
             placeholder="Custom stdin..."
-            className="flex-1 min-w-[160px] rounded-lg border border-slate-700 bg-navy-950 px-3 py-1.5 font-mono text-xs text-slate-200"
+            className="flex-1 min-w-[160px] resize-none rounded-lg border border-slate-700 bg-navy-950 px-3 py-1.5 font-mono text-xs text-slate-200"
           />
           <div className="flex items-center gap-2">
             <button

@@ -32,25 +32,27 @@ export function Navbar() {
           </div>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
-          <a href="/#how-it-works" className="hover:text-white transition-colors">
-            {t.navHowItWorks}
-          </a>
-          <a href="/#features" className="hover:text-white transition-colors">
-            {t.navFeatures}
-          </a>
-          <a href="/#interviewers" className="hover:text-white transition-colors">
-            {t.navInterviewers}
-          </a>
-          <a href="/#pricing" className="hover:text-white transition-colors">
-            {t.navPricing}
-          </a>
-          <a href="/#faq" className="hover:text-white transition-colors">
-            {t.navFaq}
-          </a>
-        </nav>
+        {!isAuthenticated && (
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
+            <a href="/#how-it-works" className="hover:text-white transition-colors whitespace-nowrap">
+              {t.navHowItWorks}
+            </a>
+            <a href="/#features" className="hover:text-white transition-colors whitespace-nowrap">
+              {t.navFeatures}
+            </a>
+            <a href="/#interviewers" className="hover:text-white transition-colors whitespace-nowrap">
+              {t.navInterviewers}
+            </a>
+            <a href="/#pricing" className="hover:text-white transition-colors whitespace-nowrap">
+              {t.navPricing}
+            </a>
+            <a href="/#faq" className="hover:text-white transition-colors whitespace-nowrap">
+              {t.navFaq}
+            </a>
+          </nav>
+        )}
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 whitespace-nowrap">
           <div className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-navy-900 px-2 py-1.5 text-xs text-slate-300">
             <Globe className="h-3.5 w-3.5 text-brand-400" />
             <select
