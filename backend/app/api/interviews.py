@@ -1,0 +1,439 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.ai.interviewer_engine import (
+    build_interviewer_system_prompt,
+    generate_ai_turn,
+    generate_interview_evaluation,
+)
+from app.core.deps import get_current_user
+from app.database.session import get_db
+from app.models.entities import (
+    Interviewer,
+    InterviewEvaluation,
+    InterviewQuestion,
+    InterviewRound,
+    InterviewSession,
+    JobDescription,
+    Resume,
+    TranscriptEntry,
+    User,
+)
+from app.schemas.interview import (
+    AvatarSessionResponse,
+    EvaluationOut,
+    InterviewCreateRequest,
+    InterviewerOut,
+    InterviewMessageRequest,
+    InterviewSessionOut,
+    QuestionOut,
+    RealtimeVoiceTokenResponse,
+    TranscriptEntryOut,
+)
+from app.services.avatar_provider import (
+    create_openai_realtime_client_secret,
+    create_photorealistic_avatar_session,
+    end_photorealistic_avatar_session,
+)
+
+router = APIRouter(tags=["Interviews & Avatars"])
+
+
+@router.get("/interviewers", response_model=list[InterviewerOut])
+def list_interviewers(db: Session = Depends(get_db)):
+    return db.query(Interviewer).order_by(Interviewer.gender_presentation.asc(), Interviewer.name.asc()).all()
+
+
+@router.post("/interviews", response_model=InterviewSessionOut, status_code=status.HTTP_201_CREATED)
+def create_interview_session(
+    payload: InterviewCreateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    interviewer = None
+    if payload.interviewer_slug:
+        interviewer = db.query(Interviewer).filter(Interviewer.slug == payload.interviewer_slug).first()
+    if not interviewer:
+        interviewer = db.query(Interviewer).first()
+
+    if payload.resume_id:
+        resume = db.query(Resume).filter(Resume.id == payload.resume_id, Resume.user_id == current_user.id).first()
+        if not resume:
+            raise HTTPException(status_code=404, detail="Selected resume not found.")
+    if payload.job_description_id:
+        jd = (
+            db.query(JobDescription)
+            .filter(JobDescription.id == payload.job_description_id, JobDescription.user_id == current_user.id)
+            .first()
+        )
+        if not jd:
+            raise HTTPException(status_code=404, detail="Selected job description not found.")
+
+    session = InterviewSession(
+        user_id=current_user.id,
+        interviewer_id=interviewer.id if interviewer else None,
+        resume_id=payload.resume_id,
+        job_description_id=payload.job_description_id,
+        title=payload.title.strip(),
+        interview_mode=payload.interview_mode,
+        difficulty=payload.difficulty,
+        language=payload.language,
+        duration_minutes=payload.duration_minutes,
+        company_name=payload.company_name,
+        target_role=payload.target_role,
+        personality=payload.personality,
+        status="active",
+        conversational_state="idle",
+        recording_consent=payload.recording_consent,
+        is_panel_mode=payload.is_panel_mode,
+        started_at=datetime.now(timezone.utc),
+    )
+    db.add(session)
+    db.flush()
+
+    db.add(
+        InterviewRound(
+            session_id=session.id,
+            round_number=1,
+            round_type=payload.interview_mode,
+            title=f"Round 1 — {payload.interview_mode.replace('_', ' ').title()}",
+            agent_role=interviewer.role_title if interviewer else "AI Interviewer",
+            status="active",
+        )
+    )
+    db.commit()
+    db.refresh(session)
+    return session
+
+
+@router.get("/interviews", response_model=list[InterviewSessionOut])
+def list_interviews(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return (
+        db.query(InterviewSession)
+        .filter(InterviewSession.user_id == current_user.id)
+        .order_by(InterviewSession.created_at.desc())
+        .all()
+    )
+
+
+@router.get("/interviews/{session_id}", response_model=InterviewSessionOut)
+def get_interview(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    session = _get_owned_session(db, session_id, current_user.id)
+    return session
+
+
+@router.post("/interviews/{session_id}/avatar-session", response_model=AvatarSessionResponse)
+async def start_avatar_session(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    session = _get_owned_session(db, session_id, current_user.id)
+    resume = db.get(Resume, session.resume_id) if session.resume_id else None
+    jd = db.get(JobDescription, session.job_description_id) if session.job_description_id else None
+    context = build_interviewer_system_prompt(session, session.interviewer, resume, jd)
+
+    avatar_resp = await create_photorealistic_avatar_session(session, session.interviewer, context)
+    if avatar_resp.session_id:
+        session.external_avatar_session_id = avatar_resp.session_id
+    if avatar_resp.stream_url:
+        session.external_avatar_url = avatar_resp.stream_url
+    db.commit()
+    return avatar_resp
+
+
+@router.post("/interviews/{session_id}/realtime-token", response_model=RealtimeVoiceTokenResponse)
+async def mint_realtime_voice_token(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    session = _get_owned_session(db, session_id, current_user.id)
+    resume = db.get(Resume, session.resume_id) if session.resume_id else None
+    jd = db.get(JobDescription, session.job_description_id) if session.job_description_id else None
+    instructions = build_interviewer_system_prompt(session, session.interviewer, resume, jd)
+    voice = session.interviewer.voice_name if session.interviewer else "marin"
+    return await create_openai_realtime_client_secret(instructions=instructions, voice=voice)
+
+
+@router.post("/interviews/{session_id}/start-turn")
+async def trigger_opening_turn(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    session = _get_owned_session(db, session_id, current_user.id)
+    existing = (
+        db.query(TranscriptEntry)
+        .filter(TranscriptEntry.session_id == session.id)
+        .order_by(TranscriptEntry.created_at.asc())
+        .all()
+    )
+    if existing:
+        return {"configured": True, "reply": existing[0].text, "already_started": True}
+
+    resume = db.get(Resume, session.resume_id) if session.resume_id else None
+    jd = db.get(JobDescription, session.job_description_id) if session.job_description_id else None
+    sys_prompt = build_interviewer_system_prompt(session, session.interviewer, resume, jd)
+    result = await generate_ai_turn(sys_prompt, [], user_message=None)
+
+    if result["reply"]:
+        speaker_name = session.interviewer.name if session.interviewer else "AI Interviewer"
+        db.add(
+            TranscriptEntry(
+                session_id=session.id,
+                speaker_type="ai_interviewer",
+                speaker_name=speaker_name,
+                text=result["reply"],
+                timestamp_ms=0,
+            )
+        )
+        db.add(
+            InterviewQuestion(
+                session_id=session.id,
+                interviewer_id=session.interviewer_id,
+                question_text=result["reply"],
+                category=session.interview_mode,
+                difficulty=session.difficulty,
+                context_source="opening_ai",
+                order_index=1,
+            )
+        )
+        session.conversational_state = "speaking"
+        db.commit()
+    return result
+
+
+@router.post("/interviews/{session_id}/message")
+async def send_interview_message(
+    session_id: str,
+    payload: InterviewMessageRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    session = _get_owned_session(db, session_id, current_user.id)
+    if session.status == "completed":
+        raise HTTPException(status_code=400, detail="Interview session has already ended.")
+
+    history_rows = (
+        db.query(TranscriptEntry)
+        .filter(TranscriptEntry.session_id == session.id)
+        .order_by(TranscriptEntry.created_at.asc())
+        .all()
+    )
+    history = [
+        {
+            "role": "assistant" if row.speaker_type == "ai_interviewer" else "user",
+            "content": row.text,
+        }
+        for row in history_rows
+    ]
+
+    db.add(
+        TranscriptEntry(
+            session_id=session.id,
+            speaker_type="candidate",
+            speaker_name=current_user.full_name,
+            text=payload.text.strip(),
+            was_interrupted=payload.was_interrupted,
+        )
+    )
+    session.conversational_state = "thinking"
+    db.commit()
+
+    resume = db.get(Resume, session.resume_id) if session.resume_id else None
+    jd = db.get(JobDescription, session.job_description_id) if session.job_description_id else None
+    sys_prompt = build_interviewer_system_prompt(session, session.interviewer, resume, jd)
+    result = await generate_ai_turn(sys_prompt, history, user_message=payload.text.strip())
+
+    if result["reply"]:
+        speaker_name = session.interviewer.name if session.interviewer else "AI Interviewer"
+        db.add(
+            TranscriptEntry(
+                session_id=session.id,
+                speaker_type="ai_interviewer",
+                speaker_name=speaker_name,
+                text=result["reply"],
+            )
+        )
+        q_count = db.query(InterviewQuestion).filter(InterviewQuestion.session_id == session.id).count()
+        db.add(
+            InterviewQuestion(
+                session_id=session.id,
+                interviewer_id=session.interviewer_id,
+                question_text=result["reply"],
+                category=session.interview_mode,
+                difficulty=session.difficulty,
+                context_source="adaptive_followup",
+                order_index=q_count + 1,
+            )
+        )
+        session.conversational_state = "speaking"
+    else:
+        session.conversational_state = "listening"
+    db.commit()
+    return result
+
+
+@router.post("/interviews/{session_id}/next-round")
+def advance_interview_round(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    session = _get_owned_session(db, session_id, current_user.id)
+    rounds = (
+        db.query(InterviewRound)
+        .filter(InterviewRound.session_id == session.id)
+        .order_by(InterviewRound.round_number.asc())
+        .all()
+    )
+    for r in rounds:
+        r.status = "completed"
+
+    next_num = (rounds[-1].round_number + 1) if rounds else 1
+    round_sequence = [
+        ("hr", "HR Screening", "HR Manager"),
+        ("technical", "Technical Deep-Dive", "Technical Lead"),
+        ("managerial", "Managerial & Final Bar", "Hiring Manager"),
+    ]
+    r_type, r_title, r_agent = round_sequence[(next_num - 1) % len(round_sequence)]
+    new_round = InterviewRound(
+        session_id=session.id,
+        round_number=next_num,
+        round_type=r_type,
+        title=f"Round {next_num} — {r_title}",
+        agent_role=r_agent,
+        status="active",
+    )
+    session.interview_mode = r_type
+    db.add(new_round)
+    db.commit()
+    db.refresh(new_round)
+    return {
+        "round_number": new_round.round_number,
+        "round_type": new_round.round_type,
+        "title": new_round.title,
+        "agent_role": new_round.agent_role,
+    }
+
+
+@router.post("/interviews/{session_id}/end")
+async def end_interview(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    session = _get_owned_session(db, session_id, current_user.id)
+    session.status = "completed"
+    session.conversational_state = "idle"
+    session.ended_at = datetime.now(timezone.utc)
+    db.commit()
+
+    await end_photorealistic_avatar_session(session.external_avatar_session_id)
+
+    transcripts = (
+        db.query(TranscriptEntry)
+        .filter(TranscriptEntry.session_id == session.id)
+        .order_by(TranscriptEntry.created_at.asc())
+        .all()
+    )
+    eval_result = await generate_interview_evaluation(
+        session,
+        [
+            {"speaker_type": t.speaker_type, "speaker_name": t.speaker_name, "text": t.text}
+            for t in transcripts
+        ],
+    )
+
+    if eval_result.get("evaluation") and not session.evaluation:
+        ev = eval_result["evaluation"]
+        record = InterviewEvaluation(
+            session_id=session.id,
+            overall_score=float(ev.get("overall_score", 0)),
+            technical_score=float(ev.get("technical_score", 0)),
+            communication_score=float(ev.get("communication_score", 0)),
+            relevance_score=float(ev.get("relevance_score", 0)),
+            problem_solving_score=float(ev.get("problem_solving_score", 0)),
+            project_understanding_score=float(ev.get("project_understanding_score", 0)),
+            strengths=ev.get("strengths", []),
+            weaknesses=ev.get("weaknesses", []),
+            missing_concepts=ev.get("missing_concepts", []),
+            better_approaches=ev.get("better_approaches", []),
+            recommended_topics=ev.get("recommended_topics", []),
+            suggested_questions=ev.get("suggested_questions", []),
+            summary=ev.get("summary", ""),
+        )
+        session.overall_score = record.overall_score
+        db.add(record)
+        db.commit()
+
+    return {
+        "session_id": session.id,
+        "status": session.status,
+        "evaluation_status": eval_result,
+    }
+
+
+@router.get("/interviews/{session_id}/transcripts", response_model=list[TranscriptEntryOut])
+def get_transcripts(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _get_owned_session(db, session_id, current_user.id)
+    return (
+        db.query(TranscriptEntry)
+        .filter(TranscriptEntry.session_id == session_id)
+        .order_by(TranscriptEntry.created_at.asc())
+        .all()
+    )
+
+
+@router.get("/interviews/{session_id}/questions", response_model=list[QuestionOut])
+def get_questions(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    _get_owned_session(db, session_id, current_user.id)
+    return (
+        db.query(InterviewQuestion)
+        .filter(InterviewQuestion.session_id == session_id)
+        .order_by(InterviewQuestion.order_index.asc())
+        .all()
+    )
+
+
+@router.get("/interviews/{session_id}/evaluation", response_model=EvaluationOut)
+def get_evaluation(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    session = _get_owned_session(db, session_id, current_user.id)
+    if not session.evaluation:
+        raise HTTPException(status_code=404, detail="Evaluation not generated yet.")
+    return session.evaluation
+
+
+def _get_owned_session(db: Session, session_id: str, user_id: str) -> InterviewSession:
+    session = (
+        db.query(InterviewSession)
+        .filter(InterviewSession.id == session_id, InterviewSession.user_id == user_id)
+        .first()
+    )
+    if not session:
+        raise HTTPException(status_code=404, detail="Interview session not found.")
+    return session

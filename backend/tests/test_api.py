@@ -1,0 +1,406 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+import docx
+import pytest
+from fastapi.testclient import TestClient
+
+# Use isolated test DB before importing app
+TEST_DB_PATH = Path("./test_interviewx.db")
+os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH}"
+os.environ["ENVIRONMENT"] = "development"
+os.environ["UPLOAD_DIR"] = "./test_uploads"
+
+from app.main import app  # noqa: E402
+from app.database.session import Base, engine  # noqa: E402
+from app.database.seed import seed_initial_data  # noqa: E402
+from app.database.session import SessionLocal  # noqa: E402
+
+
+@pytest.fixture(scope="module")
+def client():
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        seed_initial_data(db)
+    finally:
+        db.close()
+
+    with TestClient(app) as c:
+        yield c
+
+    Base.metadata.drop_all(bind=engine)
+    engine.dispose()
+    if TEST_DB_PATH.exists():
+        TEST_DB_PATH.unlink()
+
+
+def test_health_and_providers(client: TestClient):
+    resp = client.get("/health")
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "ok"
+
+    prov = client.get("/api/v1/system/providers")
+    assert prov.status_code == 200
+    body = prov.json()
+    assert len(body["avatar_providers"]) == 3
+    assert len(body["voice_and_llm_providers"]) == 2
+
+
+def test_auth_lifecycle_and_dashboard(client: TestClient):
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "candidate@interviewx.ai",
+            "full_name": "Aarav Sharma",
+            "password": "StrongPassword123!",
+            "target_role": "Backend AI Engineer",
+        },
+    )
+    assert reg.status_code == 201
+    tokens = reg.json()
+    assert "access_token" in tokens
+    assert "refresh_token" in tokens
+    verify_code = tokens["verification_token_preview"]
+    assert verify_code
+
+    # Verify email
+    v_resp = client.post("/api/v1/auth/verify-email", json={"token": verify_code})
+    assert v_resp.status_code == 200
+
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    me = client.get("/api/v1/auth/me", headers=headers)
+    assert me.status_code == 200
+    assert me.json()["is_verified"] is True
+    assert me.json()["profile"]["target_role"] == "Backend AI Engineer"
+
+    # Dashboard summary
+    dash = client.get("/api/v1/dashboard/summary", headers=headers)
+    assert dash.status_code == 200
+    assert dash.json()["welcome_name"] == "Aarav Sharma"
+
+    # Refresh token rotation
+    ref = client.post("/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]})
+    assert ref.status_code == 200
+    assert ref.json()["access_token"] != tokens["access_token"]
+
+
+def test_resume_upload_jd_and_interview_ws(client: TestClient, tmp_path: Path):
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "candidate@interviewx.ai", "password": "StrongPassword123!"},
+    )
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Create a real DOCX resume
+    doc_path = tmp_path / "resume.docx"
+    doc = docx.Document()
+    doc.add_paragraph("Aarav Sharma")
+    doc.add_paragraph("aarav@example.com")
+    doc.add_paragraph("Skills: Python, FastAPI, SQL, Machine Learning, Docker, React")
+    doc.add_paragraph("Projects:")
+    doc.add_paragraph("Built an AI-powered semantic firewall using FastAPI and sentence transformers.")
+    doc.add_paragraph("Experience:")
+    doc.add_paragraph("Backend Intern at CloudScale Inc.")
+    doc.save(str(doc_path))
+
+    with open(doc_path, "rb") as f:
+        up = client.post(
+            "/api/v1/resumes/upload",
+            headers=headers,
+            files={"file": ("resume.docx", f, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        )
+    assert up.status_code == 201
+    resume_data = up.json()
+    assert "Python" in resume_data["parsed_data"]["skills"]
+    assert resume_data["completeness_score"] >= 60
+
+    # Analyze JD
+    jd = client.post(
+        "/api/v1/job-descriptions",
+        headers=headers,
+        json={
+            "title": "Senior Python AI Engineer",
+            "company_name": "Microsoft",
+            "raw_text": "Looking for Python, FastAPI, PostgreSQL, Docker, Kubernetes, and Machine Learning experience.",
+        },
+    )
+    assert jd.status_code == 201
+    assert "PostgreSQL" in jd.json()["missing_skills"]
+
+    # List interviewers & companies
+    interviewers = client.get("/api/v1/interviewers")
+    assert interviewers.status_code == 200
+    assert len(interviewers.json()) == 6
+    assert all(i["is_ai_generated"] is True for i in interviewers.json())
+
+    companies = client.get("/api/v1/companies")
+    assert companies.status_code == 200
+    assert len(companies.json()) >= 14
+
+    # Create interview session
+    sess = client.post(
+        "/api/v1/interviews",
+        headers=headers,
+        json={
+            "title": "Microsoft Technical Mock",
+            "interview_mode": "technical",
+            "difficulty": "intermediate",
+            "language": "English",
+            "duration_minutes": 30,
+            "company_name": "Microsoft",
+            "target_role": "Senior Python AI Engineer",
+            "interviewer_slug": "priya-nair-tech",
+            "resume_id": resume_data["id"],
+            "job_description_id": jd.json()["id"],
+            "recording_consent": False,
+        },
+    )
+    assert sess.status_code == 201
+    session_id = sess.json()["id"]
+
+    # Check honest unconfigured avatar response when no API key is set
+    with patch("app.services.avatar_provider.get_settings") as mock_settings:
+        s_obj = mock_settings.return_value
+        s_obj.PREFERRED_AVATAR_PROVIDER = "tavus"
+        s_obj.TAVUS_API_KEY = ""
+        s_obj.LIVEAVATAR_API_KEY = ""
+        s_obj.SIMLI_API_KEY = ""
+        av = client.post(f"/api/v1/interviews/{session_id}/avatar-session", headers=headers)
+        assert av.status_code == 200
+        assert av.json()["configured"] is False
+
+    # Test real-time WebSocket flow with mocked LLM turn
+    mock_reply = {
+        "configured": True,
+        "provider": "openai",
+        "reply": "Hello Aarav, I am Priya Nair, your AI-generated Staff Technical Engineer interviewer. Let's discuss your semantic firewall project—why did you choose FastAPI?",
+        "error": None,
+    }
+    with patch("app.websocket.interview_ws.generate_ai_turn", new=AsyncMock(return_value=mock_reply)):
+        with client.websocket_connect(f"/ws/interview/{session_id}?token={token}") as ws:
+            conn = ws.receive_json()
+            assert conn["type"] == "connected"
+
+            ws.send_json({"type": "start_interview"})
+            assert ws.receive_json()["state"] == "thinking"
+            assert ws.receive_json()["state"] == "speaking"
+            ai_msg = ws.receive_json()
+            assert ai_msg["type"] == "ai_response"
+            assert "AI-generated" in ai_msg["text"]
+
+            # Test barge-in interruption
+            ws.send_json({"type": "interrupt"})
+            assert ws.receive_json()["state"] == "interrupted"
+            ack = ws.receive_json()
+            assert ack["type"] == "interrupted_ack"
+            assert ack["state"] == "listening"
+
+    # Analytics & PDF report check
+    ov = client.get("/api/v1/analytics/overview", headers=headers)
+    assert ov.status_code == 200
+    assert ov.json()["total_sessions"] >= 1
+
+    pdf_resp = client.get(f"/api/v1/analytics/sessions/{session_id}/report.pdf", headers=headers)
+    assert pdf_resp.status_code == 200
+    assert pdf_resp.headers["content-type"] == "application/pdf"
+    assert pdf_resp.content.startswith(b"%PDF-")
+
+    # Coding problems & Admin RBAC check
+    probs = client.get("/api/v1/coding/problems")
+    assert probs.status_code == 200
+    assert len(probs.json()) >= 2
+
+    admin_denied = client.get("/api/v1/admin/metrics", headers=headers)
+    assert admin_denied.status_code == 403
+
+    # Multi-round progression & Replay consent enforcement
+    nr = client.post(f"/api/v1/interviews/{session_id}/next-round", headers=headers)
+    assert nr.status_code == 200
+    assert nr.json()["round_number"] == 2
+
+    # Session was created with recording_consent=False -> upload must be rejected (403)
+    rec_denied = client.post(
+        f"/api/v1/interviews/{session_id}/recording",
+        headers=headers,
+        files={"file": ("clip.webm", b"webm-bytes", "video/webm")},
+    )
+    assert rec_denied.status_code == 403
+
+    rep = client.get(f"/api/v1/interviews/{session_id}/replay", headers=headers)
+    assert rep.status_code == 200
+    assert rep.json()["has_recording"] is False
+
+
+def test_inr_razorpay_hmac_and_direct_upi(client: TestClient):
+    import hashlib
+    import hmac
+    from unittest.mock import MagicMock
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "payer@interviewx.ai",
+            "full_name": "Rohan Verma",
+            "password": "StrongPassword123!",
+        },
+    )
+    assert reg.status_code == 201
+    token = reg.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    plans = client.get("/api/v1/billing/plans")
+    assert plans.status_code == 200
+    assert plans.json()["currency"] == "INR"
+
+    with patch("app.api.billing.get_settings") as mock_settings:
+        s = mock_settings.return_value
+        s.RAZORPAY_KEY_ID = "rzp_test_123"
+        s.RAZORPAY_KEY_SECRET = "secret_xyz_test"
+        s.RAZORPAY_WEBHOOK_SECRET = "whsec_test"
+        s.MERCHANT_UPI_ID = "founder@okicici"
+        s.MERCHANT_NAME = "InterviewX AI"
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {"id": "order_test_999", "amount": 99900, "currency": "INR"}
+
+        with patch("app.api.billing.httpx.AsyncClient.post", new=AsyncMock(return_value=mock_resp)):
+            order = client.post(
+                "/api/v1/billing/create-order",
+                headers=headers,
+                json={"plan_tier": "pro", "billing_cycle": "monthly"},
+            )
+        assert order.status_code == 200
+        assert order.json()["amount_paise"] == 99900
+
+        # Tampered signature must fail
+        bad = client.post(
+            "/api/v1/billing/verify-payment",
+            headers=headers,
+            json={
+                "razorpay_order_id": "order_test_999",
+                "razorpay_payment_id": "pay_test_777",
+                "razorpay_signature": "tampered_sig",
+            },
+        )
+        assert bad.status_code == 400
+
+        # Valid HMAC-SHA256 signature upgrades tier to pro
+        valid_sig = hmac.new(
+            b"secret_xyz_test",
+            b"order_test_999|pay_test_777",
+            hashlib.sha256,
+        ).hexdigest()
+        good = client.post(
+            "/api/v1/billing/verify-payment",
+            headers=headers,
+            json={
+                "razorpay_order_id": "order_test_999",
+                "razorpay_payment_id": "pay_test_777",
+                "razorpay_signature": valid_sig,
+            },
+        )
+        assert good.status_code == 200
+        assert good.json()["plan_tier"] == "pro"
+
+        # Direct UPI intent & UTR submission
+        upi = client.post(
+            "/api/v1/billing/direct-upi",
+            headers=headers,
+            json={"plan_tier": "premium", "billing_cycle": "monthly"},
+        )
+        assert upi.status_code == 200
+        assert "upi://pay?" in upi.json()["upi_uri"]
+
+        utr = client.post(
+            "/api/v1/billing/submit-upi-utr",
+            headers=headers,
+            json={"transaction_id": upi.json()["transaction_id"], "utr_reference": "432198765432"},
+        )
+        assert utr.status_code == 200
+        assert utr.json()["status"] == "pending_verification"
+
+
+@pytest.mark.asyncio
+async def test_rag_cache_retention_and_admin_seed(client: TestClient):
+    from app.core.config import get_settings
+    from app.services.redis_cache import cache_service
+    from app.services.vector_rag import retrieve_relevant_context
+
+    # Verify cache service works (Redis or in-memory fallback)
+    cache_service.set_json("smoke:key", {"ok": True}, ttl_seconds=60)
+    assert cache_service.get_json("smoke:key") == {"ok": True}
+
+    # Verify RAG local fallback retrieves matching resume chunk
+    hits = await retrieve_relevant_context(
+        user_id="u1",
+        query="semantic firewall TF-IDF",
+        fallback_text="Built an AI semantic firewall using TF-IDF similarity and FastAPI.",
+        limit=1,
+    )
+    assert len(hits) == 1
+    assert "TF-IDF" in hits[0]
+
+    # Verify seeded admin account can sign in & purge recordings
+    settings = get_settings()
+    admin_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": settings.ADMIN_EMAIL, "password": settings.ADMIN_PASSWORD},
+    )
+    assert admin_login.status_code == 200
+    admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
+
+    metrics = client.get("/api/v1/admin/metrics", headers=admin_headers)
+    assert metrics.status_code == 200
+    assert "cache_backend" in metrics.json()
+
+    purge = client.post("/api/v1/admin/purge-expired-recordings", headers=admin_headers)
+    assert purge.status_code == 200
+    assert purge.json()["purged_count"] >= 0
+
+
+def test_isolated_code_sandbox_and_panel_orchestrator():
+    import sys
+    sandbox_dir = str(Path(__file__).resolve().parents[2] / "infrastructure" / "sandbox")
+    if sandbox_dir not in sys.path:
+        sys.path.insert(0, sandbox_dir)
+
+    from runner import app as sandbox_app
+    from app.agents.panel_orchestrator import select_panel_agent
+
+    assert select_panel_agent(0).role_title == "HR Manager"
+    assert select_panel_agent(1).role_title == "Technical Lead"
+
+    with TestClient(sandbox_app) as sc:
+        h = sc.get("/health")
+        assert h.status_code == 200
+        assert h.json()["runtimes"]["sql"] is True
+
+        sql_res = sc.post(
+            "/execute",
+            json={
+                "language": "sql",
+                "code": "SELECT name FROM employees WHERE salary > 130000;",
+            },
+        )
+        assert sql_res.status_code == 200
+        assert "Alice" in sql_res.json()["stdout"]
+
+        py_res = sc.post(
+            "/execute",
+            json={
+                "language": "python",
+                "code": "a, b = map(int, input().split()); print(a + b)",
+                "stdin": "3 4\n",
+                "test_cases": [{"input": "10 20\n", "expected_output": "30"}],
+            },
+        )
+        assert py_res.status_code == 200
+        assert py_res.json()["passed_count"] == 1

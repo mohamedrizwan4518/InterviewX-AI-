@@ -1,0 +1,958 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import {
+  AlertCircle,
+  Captions,
+  CheckCircle2,
+  Code2,
+  Download,
+  FileText,
+  Hand,
+  History,
+  MessageSquare,
+  Mic,
+  MicOff,
+  MonitorUp,
+  PhoneOff,
+  Radio,
+  Send,
+  ShieldAlert,
+  Sparkles,
+  Users,
+  Video,
+  VideoOff,
+  Volume2,
+  VolumeX,
+  Wifi,
+} from "lucide-react";
+import { CodingStudioPanel } from "../components/CodingStudioPanel";
+import { api, buildInterviewWsUrl } from "../services/api";
+import type {
+  ConversationalState,
+  InterviewEvaluation,
+  InterviewSession,
+  TranscriptEntry,
+} from "../types";
+
+interface AvatarSessionInfo {
+  configured: boolean;
+  provider: string;
+  mode: string;
+  session_id?: string;
+  stream_url?: string;
+  session_token?: string;
+  message: string;
+  required_env_vars: string[];
+}
+
+interface SpeechRecognitionInstance {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onerror: ((ev: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+const STATE_STYLES: Record<ConversationalState, { label: string; color: string }> = {
+  idle: { label: "Idle", color: "bg-slate-700/60 text-slate-200" },
+  speaking: { label: "Speaking", color: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" },
+  listening: { label: "Listening", color: "bg-brand-500/20 text-brand-300 border-brand-500/40" },
+  thinking: { label: "Thinking...", color: "bg-amber-500/20 text-amber-300 border-amber-500/40" },
+  interrupted: { label: "Interrupted", color: "bg-orange-500/20 text-orange-300 border-orange-500/40" },
+  reconnecting: { label: "Reconnecting", color: "bg-red-500/20 text-red-300 border-red-500/40" },
+};
+
+export function InterviewRoomPage() {
+  const { sessionId } = useParams<{ sessionId: string }>();
+  const navigate = useNavigate();
+
+  // Room UI state
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [activeTab, setActiveTab] = useState<"transcript" | "chat" | "history" | "notes">("transcript");
+  const [captionsOn, setCaptionsOn] = useState(true);
+  const [speakerOn, setSpeakerOn] = useState(true);
+  const [micOn, setMicOn] = useState(false);
+  const [camOn, setCamOn] = useState(false);
+  const [screenSharing, setScreenSharing] = useState(false);
+  const [showCodingStudio, setShowCodingStudio] = useState(false);
+  const [activePanelRole, setActivePanelRole] = useState<string>("");
+  const [mediaError, setMediaError] = useState("");
+  const [notes, setNotes] = useState("");
+  const [draftInput, setDraftInput] = useState("");
+  const [elapsedSec, setElapsedSec] = useState(0);
+
+  // Live conversational & connection state
+  const [convState, setConvState] = useState<ConversationalState>("idle");
+  const [wsStatus, setWsStatus] = useState<"connecting" | "connected" | "reconnecting">("connecting");
+  const [providerNotice, setProviderNotice] = useState<string>("");
+  const [avatarInfo, setAvatarInfo] = useState<AvatarSessionInfo | null>(null);
+  const [transcripts, setTranscripts] = useState<TranscriptEntry[]>([]);
+  const [latestCaption, setLatestCaption] = useState("");
+  const [vadLevel, setVadLevel] = useState(0);
+  const [evaluationReport, setEvaluationReport] = useState<InterviewEvaluation | null>(null);
+  const [endingSession, setEndingSession] = useState(false);
+  const [roundNumber, setRoundNumber] = useState(1);
+  const [roundLabel, setRoundLabel] = useState("");
+
+  const wsRef = useRef<WebSocket | null>(null);
+  const localVideoRef = useRef<HTMLVideoElement | null>(null);
+  const screenVideoRef = useRef<HTMLVideoElement | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
+  const screenStreamRef = useRef<MediaStream | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const convStateRef = useRef<ConversationalState>("idle");
+  const speakerOnRef = useRef(true);
+
+  useEffect(() => {
+    convStateRef.current = convState;
+  }, [convState]);
+
+  useEffect(() => {
+    speakerOnRef.current = speakerOn;
+  }, [speakerOn]);
+
+  const { data: session, isLoading } = useQuery<InterviewSession>({
+    queryKey: ["interview-session", sessionId],
+    queryFn: async () => (await api.get(`/interviews/${sessionId}`)).data,
+    enabled: Boolean(sessionId),
+  });
+
+  // Load initial transcripts & evaluation if completed
+  useEffect(() => {
+    if (!sessionId) return;
+    api
+      .get<TranscriptEntry[]>(`/interviews/${sessionId}/transcripts`)
+      .then((res) => setTranscripts(res.data))
+      .catch(() => {});
+
+    api
+      .post<AvatarSessionInfo>(`/interviews/${sessionId}/avatar-session`)
+      .then((res) => setAvatarInfo(res.data))
+      .catch(() => {});
+  }, [sessionId]);
+
+  useEffect(() => {
+    if (session?.interview_mode === "coding") {
+      setShowCodingStudio(true);
+    }
+    if (session?.status === "completed" && sessionId) {
+      api
+        .get<InterviewEvaluation>(`/interviews/${sessionId}/evaluation`)
+        .then((res) => setEvaluationReport(res.data))
+        .catch(() => {});
+    }
+  }, [session?.status, sessionId]);
+
+  // Timer
+  useEffect(() => {
+    if (!session || session.status === "completed") return;
+    const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [session]);
+
+  const speakText = useCallback((text: string) => {
+    if (!speakerOnRef.current || typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1.0;
+    utter.onend = () => {
+      setConvState("listening");
+      wsRef.current?.send(JSON.stringify({ type: "state_change", state: "listening" }));
+    };
+    window.speechSynthesis.speak(utter);
+  }, []);
+
+  const handleInterrupt = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    wsRef.current?.send(JSON.stringify({ type: "interrupt" }));
+  }, []);
+
+  // WebSocket Connection with reconnect handling
+  useEffect(() => {
+    if (!sessionId || session?.status === "completed") return;
+
+    let active = true;
+    let reconnectTimer: number | undefined;
+
+    const connect = () => {
+      if (!active) return;
+      const ws = new WebSocket(buildInterviewWsUrl(sessionId));
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        setWsStatus("connected");
+      };
+
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "connected") {
+          setConvState(msg.state ?? "idle");
+          ws.send(JSON.stringify({ type: "start_interview" }));
+        } else if (msg.type === "state") {
+          setConvState(msg.state);
+        } else if (msg.type === "interrupted_ack") {
+          setConvState("listening");
+        } else if (msg.type === "transcript") {
+          setTranscripts((prev) => [...prev, msg.entry]);
+        } else if (msg.type === "ai_response") {
+          setTranscripts((prev) => [...prev, msg.entry]);
+          setLatestCaption(msg.text);
+          if (msg.agent_role) setActivePanelRole(msg.agent_role);
+          setProviderNotice("");
+          speakText(msg.text);
+        } else if (msg.type === "provider_unconfigured") {
+          setProviderNotice(msg.message);
+        }
+      };
+
+      ws.onclose = () => {
+        if (!active) return;
+        setWsStatus("reconnecting");
+        setConvState("reconnecting");
+        reconnectTimer = window.setTimeout(connect, 2500);
+      };
+    };
+
+    connect();
+
+    return () => {
+      active = false;
+      if (reconnectTimer) window.clearTimeout(reconnectTimer);
+      wsRef.current?.close();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    };
+  }, [sessionId, session?.status, speakText]);
+
+  // Camera Toggle
+  const toggleCamera = async () => {
+    setMediaError("");
+    if (camOn) {
+      localStreamRef.current?.getVideoTracks().forEach((t) => t.stop());
+      setCamOn(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: micOn });
+      localStreamRef.current = stream;
+      if (localVideoRef.current) {
+        localVideoRef.current.srcObject = stream;
+      }
+      setCamOn(true);
+      if (session?.recording_consent && typeof MediaRecorder !== "undefined" && !mediaRecorderRef.current) {
+        try {
+          const rec = new MediaRecorder(stream, { mimeType: "video/webm" });
+          rec.ondataavailable = (ev) => {
+            if (ev.data.size > 0) recordedChunksRef.current.push(ev.data);
+          };
+          rec.start(1000);
+          mediaRecorderRef.current = rec;
+        } catch {
+          // Ignore unsupported codec fallback
+        }
+      }
+    } catch {
+      setMediaError("Camera permission denied or no camera device detected.");
+    }
+  };
+
+  // Microphone + VAD Barge-in + SpeechRecognition Toggle
+  const toggleMic = async () => {
+    setMediaError("");
+    if (micOn) {
+      localStreamRef.current?.getAudioTracks().forEach((t) => t.stop());
+      recognitionRef.current?.stop();
+      setMicOn(false);
+      setVadLevel(0);
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: camOn });
+      localStreamRef.current = stream;
+      setMicOn(true);
+
+      // Web Audio VAD level monitor for automatic barge-in interruption
+      const audioCtx = new AudioContext();
+      const source = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+      const tickVad = () => {
+        if (!stream.getAudioTracks().some((t) => t.readyState === "live")) {
+          audioCtx.close().catch(() => {});
+          return;
+        }
+        analyser.getByteFrequencyData(dataArray);
+        const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+        setVadLevel(Math.min(100, Math.round(avg * 1.6)));
+        if (avg > 28 && convStateRef.current === "speaking") {
+          handleInterrupt();
+        }
+        requestAnimationFrame(tickVad);
+      };
+      requestAnimationFrame(tickVad);
+
+      // Optional browser Web Speech API live dictation
+      const SpeechRec =
+        (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionInstance; webkitSpeechRecognition?: new () => SpeechRecognitionInstance })
+          .SpeechRecognition ||
+        (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionInstance })
+          .webkitSpeechRecognition;
+      if (SpeechRec) {
+        const rec = new SpeechRec();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.lang = session?.language === "Tamil" ? "ta-IN" : session?.language === "Hindi" ? "hi-IN" : "en-US";
+        rec.onresult = (event) => {
+          let finalTranscript = "";
+          for (let i = 0; i < event.results.length; i++) {
+            const res = event.results[i];
+            if (res.isFinal) {
+              finalTranscript += res[0].transcript + " ";
+            }
+          }
+          if (finalTranscript.trim()) {
+            wsRef.current?.send(
+              JSON.stringify({
+                type: "candidate_utterance",
+                text: finalTranscript.trim(),
+                timestamp_ms: elapsedSec * 1000,
+              })
+            );
+          }
+        };
+        rec.start();
+        recognitionRef.current = rec;
+      }
+    } catch {
+      setMediaError("Microphone permission denied or unavailable.");
+    }
+  };
+
+  // Screen Share Toggle
+  const toggleScreenShare = async () => {
+    setMediaError("");
+    if (screenSharing) {
+      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      setScreenSharing(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      screenStreamRef.current = stream;
+      if (screenVideoRef.current) {
+        screenVideoRef.current.srcObject = stream;
+      }
+      stream.getVideoTracks()[0].onended = () => setScreenSharing(false);
+      setScreenSharing(true);
+    } catch {
+      setMediaError("Screen sharing cancelled or blocked by browser.");
+    }
+  };
+
+  const sendTextMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = draftInput.trim();
+    if (!text) return;
+    if (convState === "speaking") {
+      handleInterrupt();
+    }
+    wsRef.current?.send(
+      JSON.stringify({
+        type: "candidate_utterance",
+        text,
+        timestamp_ms: elapsedSec * 1000,
+        was_interrupted: convState === "speaking",
+      })
+    );
+    setDraftInput("");
+  };
+
+  const handleNextRound = async () => {
+    if (!sessionId) return;
+    const { data } = await api.post(`/interviews/${sessionId}/next-round`);
+    setRoundNumber(data.round_number);
+    setRoundLabel(data.title);
+    setActivePanelRole(data.agent_role);
+  };
+
+  const handleEndInterview = async () => {
+    if (!sessionId) return;
+    setEndingSession(true);
+    try {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        await new Promise<void>((resolve) => {
+          mediaRecorderRef.current!.onstop = () => resolve();
+          mediaRecorderRef.current!.stop();
+        });
+      }
+      if (session?.recording_consent && recordedChunksRef.current.length > 0) {
+        const blob = new Blob(recordedChunksRef.current, { type: "video/webm" });
+        const form = new FormData();
+        form.append("file", blob, `interview-${sessionId}.webm`);
+        await api
+          .post(`/interviews/${sessionId}/recording`, form, {
+            headers: { "Content-Type": "multipart/form-data" },
+          })
+          .catch(() => {});
+      }
+      localStreamRef.current?.getTracks().forEach((t) => t.stop());
+      screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      recognitionRef.current?.stop();
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      const { data } = await api.post(`/interviews/${sessionId}/end`);
+      if (data.evaluation_status?.evaluation) {
+        const evRes = await api.get<InterviewEvaluation>(`/interviews/${sessionId}/evaluation`);
+        setEvaluationReport(evRes.data);
+      } else if (data.evaluation_status?.error) {
+        setProviderNotice(data.evaluation_status.error);
+        navigate("/dashboard");
+      } else {
+        navigate("/dashboard");
+      }
+    } finally {
+      setEndingSession(false);
+    }
+  };
+
+  const downloadPdfReport = async () => {
+    if (!sessionId) return;
+    const resp = await api.get(`/analytics/sessions/${sessionId}/report.pdf`, {
+      responseType: "blob",
+    });
+    const url = URL.createObjectURL(new Blob([resp.data], { type: "application/pdf" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `interviewx-report-${sessionId.slice(0, 8)}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const formatTimer = (sec: number) => {
+    const m = Math.floor(sec / 60)
+      .toString()
+      .padStart(2, "0");
+    const s = (sec % 60).toString().padStart(2, "0");
+    return `${m}:${s}`;
+  };
+
+  if (isLoading || !session) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-navy-950 text-slate-300">
+        Loading interview room...
+      </div>
+    );
+  }
+
+  // Post-Interview Evaluation Screen
+  if (evaluationReport) {
+    return (
+      <div className="min-h-screen bg-navy-950 text-slate-100 p-6">
+        <div className="mx-auto max-w-4xl glass-card p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
+                AI Performance Assessment
+              </p>
+              <h1 className="mt-1 text-2xl font-bold text-white">{session.title}</h1>
+            </div>
+            <div className="text-right">
+              <span className="text-xs text-slate-400">Overall Score</span>
+              <p className="font-mono text-3xl font-extrabold text-emerald-400">
+                {evaluationReport.overall_score}/100
+              </p>
+            </div>
+          </div>
+
+          <p className="text-sm text-slate-300 leading-relaxed">{evaluationReport.summary}</p>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ["Technical Knowledge", evaluationReport.technical_score],
+              ["Communication", evaluationReport.communication_score],
+              ["Answer Relevance", evaluationReport.relevance_score],
+              ["Problem Solving", evaluationReport.problem_solving_score],
+              ["Project Understanding", evaluationReport.project_understanding_score],
+            ].map(([label, score]) => (
+              <div key={String(label)} className="rounded-xl border border-slate-800 bg-navy-900 p-4">
+                <span className="text-xs text-slate-400">{label}</span>
+                <p className="mt-1 font-mono text-xl font-bold text-white">{score}/100</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="rounded-xl border border-slate-800 bg-navy-900/70 p-4">
+              <h3 className="text-sm font-semibold text-emerald-400 mb-2">Strengths</h3>
+              <ul className="space-y-1.5 text-xs text-slate-300">
+                {evaluationReport.strengths.map((s) => (
+                  <li key={s} className="flex items-start gap-2">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                    <span>{s}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-navy-900/70 p-4">
+              <h3 className="text-sm font-semibold text-amber-400 mb-2">
+                Weaknesses &amp; Missing Concepts
+              </h3>
+              <ul className="space-y-1.5 text-xs text-slate-300">
+                {[...evaluationReport.weaknesses, ...evaluationReport.missing_concepts].map((w) => (
+                  <li key={w}>• {w}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
+            <button
+              onClick={() => navigate(`/replay/${sessionId}`)}
+              className="rounded-xl border border-slate-700 bg-navy-900 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-navy-800"
+            >
+              Open Full Replay
+            </button>
+            <button
+              onClick={downloadPdfReport}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-navy-900 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-navy-800"
+            >
+              <Download className="h-4 w-4 text-brand-400" />
+              Download PDF Report
+            </button>
+            <button
+              onClick={() => navigate("/dashboard")}
+              className="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-400"
+            >
+              Return to Candidate Dashboard
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const aiQuestions = transcripts.filter((t) => t.speaker_type === "ai_interviewer");
+
+  return (
+    <div className="flex h-screen flex-col bg-navy-950 text-slate-100 overflow-hidden">
+      {/* TOP BAR */}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-charcoal-900 px-4 py-2.5 text-xs">
+        <div className="flex items-center gap-3">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-brand-500/20 text-brand-400">
+            <Video className="h-4 w-4" />
+          </div>
+          <div>
+            <h1 className="font-semibold text-white text-sm">{session.title}</h1>
+            <p className="text-[11px] text-slate-400 capitalize">
+              {roundLabel || `Round ${roundNumber} • ${session.interview_mode.replace("_", " ")}`} •{" "}
+              {session.difficulty} • {session.language}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleNextRound}
+            className="rounded-lg border border-slate-700 bg-navy-900 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-navy-800"
+          >
+            Next Round →
+          </button>
+          {session.recording_consent && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 border border-red-500/30 px-2.5 py-1 text-[11px] font-semibold text-red-300">
+              <Radio className="h-3 w-3 animate-pulse" />
+              REC (Consent Active)
+            </span>
+          )}
+          <span className="font-mono text-slate-200 bg-navy-900 border border-slate-800 rounded-lg px-2.5 py-1">
+            {formatTimer(elapsedSec)} / {session.duration_minutes}:00
+          </span>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium ${
+              wsStatus === "connected"
+                ? "bg-emerald-500/15 text-emerald-300"
+                : "bg-amber-500/15 text-amber-300"
+            }`}
+          >
+            <Wifi className="h-3.5 w-3.5" />
+            {wsStatus === "connected" ? "Connected" : "Reconnecting..."}
+          </span>
+        </div>
+      </header>
+
+      {/* MAIN AREA + SIDEBAR */}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        {/* MAIN VIDEO STAGE */}
+        <div className="relative flex-1 flex flex-col p-4 gap-4 overflow-hidden">
+          {mediaError && (
+            <div className="flex items-center gap-2 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{mediaError}</span>
+            </div>
+          )}
+
+          {providerNotice && (
+            <div className="flex items-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+              <ShieldAlert className="h-4 w-4 shrink-0" />
+              <span>{providerNotice}</span>
+            </div>
+          )}
+
+          {/* Main Video Stage + Optional Split Coding Studio */}
+          <div className={`flex-1 min-h-0 grid gap-4 ${showCodingStudio ? "grid-cols-1 xl:grid-cols-2" : "grid-cols-1"}`}>
+            {/* Photorealistic AI Interviewer Container */}
+            <div className="relative flex-1 min-h-[280px] rounded-2xl border border-slate-800 bg-navy-900 overflow-hidden flex flex-col justify-between">
+            {/* Top Overlay Badges */}
+            <div className="z-10 flex items-center justify-between p-4">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand-400/40 bg-navy-950/85 backdrop-blur px-3 py-1.5 text-xs font-semibold text-brand-300">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  AI-Generated Interviewer • {session.interviewer?.name ?? "Corporate AI"}
+                </span>
+                {session.is_panel_mode && (
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-navy-950/85 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300">
+                    <Users className="h-3.5 w-3.5 text-brand-400" />
+                    Panel Mode Active
+                  </span>
+                )}
+              </div>
+
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${STATE_STYLES[convState].color}`}
+              >
+                <span className="h-2 w-2 rounded-full bg-current animate-pulse" />
+                {STATE_STYLES[convState].label}
+              </span>
+            </div>
+
+            {/* Real WebRTC Stream OR Honest Provider Configuration Card */}
+            {avatarInfo?.configured && avatarInfo.stream_url ? (
+              <iframe
+                src={avatarInfo.stream_url}
+                title="Photorealistic AI Interviewer Stream"
+                allow="camera; microphone; autoplay; display-capture"
+                className="absolute inset-0 h-full w-full border-0"
+              />
+            ) : (
+              <div className="z-10 mx-auto max-w-xl px-6 text-center space-y-4">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-700 bg-navy-950 text-brand-400">
+                  <Video className="h-7 w-7" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-white">
+                    {session.interviewer?.name} — {session.interviewer?.role_title}
+                  </h2>
+                  <p className="mt-1 text-xs text-slate-400">
+                    {session.interviewer?.specialty} • {session.interviewer?.accent}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-700/80 bg-navy-950/90 p-4 text-left text-xs space-y-2">
+                  <p className="font-semibold text-amber-300">
+                    Photorealistic Streaming Avatar Provider Not Configured
+                  </p>
+                  <p className="text-slate-300 leading-relaxed">
+                    {avatarInfo?.message ??
+                      "Checking server avatar provider configuration..."}
+                  </p>
+                  {avatarInfo?.required_env_vars && avatarInfo.required_env_vars.length > 0 && (
+                    <p className="font-mono text-[11px] text-slate-400">
+                      Required backend .env keys: {avatarInfo.required_env_vars.join(", ")}
+                    </p>
+                  )}
+                </div>
+
+                {session.is_panel_mode && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-left">
+                    {["HR Manager", "Technical Lead", "Senior Engineer", "Hiring Manager"].map(
+                      (panelRole) => {
+                        const isSpeaking = activePanelRole === panelRole;
+                        return (
+                          <div
+                            key={panelRole}
+                            className={`rounded-lg border p-2.5 text-[11px] ${
+                              isSpeaking
+                                ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-200"
+                                : "border-slate-800 bg-navy-950/80 text-slate-300"
+                            }`}
+                          >
+                            <span className="font-semibold text-brand-300 block">{panelRole} (AI)</span>
+                            <span>{isSpeaking ? "Speaking Turn" : "Context Synced"}</span>
+                          </div>
+                        );
+                      }
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Captions Overlay & Candidate PiP */}
+            <div className="z-10 flex items-end justify-between p-4 gap-4">
+              {captionsOn && latestCaption ? (
+                <div className="max-w-2xl rounded-xl bg-black/75 backdrop-blur px-4 py-2.5 text-xs sm:text-sm text-white border border-slate-700/70">
+                  <span className="font-semibold text-brand-400 mr-2">Live Captions:</span>
+                  {latestCaption}
+                </div>
+              ) : (
+                <div />
+              )}
+
+              {/* Candidate Webcam / Screen Share PiP */}
+              <div className="flex items-end gap-3">
+                {screenSharing && (
+                  <div className="h-28 w-44 overflow-hidden rounded-xl border border-brand-500/50 bg-black shadow-lg">
+                    <video ref={screenVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
+                  </div>
+                )}
+                <div className="relative h-28 w-44 overflow-hidden rounded-xl border border-slate-700 bg-charcoal-900 shadow-xl flex items-center justify-center">
+                  <video
+                    ref={localVideoRef}
+                    autoPlay
+                    muted
+                    playsInline
+                    className={`h-full w-full object-cover ${camOn ? "block" : "hidden"}`}
+                  />
+                  {!camOn && (
+                    <div className="text-center text-[11px] text-slate-400">
+                      <VideoOff className="h-5 w-5 mx-auto mb-1 text-slate-500" />
+                      Camera Off
+                    </div>
+                  )}
+                  <span className="absolute bottom-1.5 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-slate-200">
+                    You {micOn ? `• Mic ${vadLevel}%` : "• Muted"}
+                  </span>
+                </div>
+              </div>
+            </div>
+            </div>
+            {showCodingStudio && (
+              <div className="min-h-[320px] h-full">
+                <CodingStudioPanel sessionId={sessionId} />
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* RIGHT SIDEBAR */}
+        {sidebarOpen && (
+          <aside className="w-full max-w-sm border-l border-slate-800 bg-navy-900/95 flex flex-col">
+            <div className="grid grid-cols-4 border-b border-slate-800 text-[11px] font-medium">
+              {[
+                ["transcript", "Transcript", MessageSquare],
+                ["chat", "Answer", Send],
+                ["history", "Questions", History],
+                ["notes", "Notes", FileText],
+              ].map(([id, label, Icon]) => {
+                const TabIcon = Icon as typeof MessageSquare;
+                const active = activeTab === id;
+                return (
+                  <button
+                    key={String(id)}
+                    onClick={() => setActiveTab(id as typeof activeTab)}
+                    className={`flex items-center justify-center gap-1 py-3 border-b-2 transition-colors ${
+                      active
+                        ? "border-brand-400 text-white bg-navy-850"
+                        : "border-transparent text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    <TabIcon className="h-3.5 w-3.5" />
+                    <span>{String(label)}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {(activeTab === "transcript" || activeTab === "chat") && (
+                <>
+                  {transcripts.length === 0 ? (
+                    <p className="text-xs text-slate-400">
+                      Waiting for conversation turns. Type below or enable your microphone to
+                      speak.
+                    </p>
+                  ) : (
+                    transcripts.map((entry) => (
+                      <div
+                        key={entry.id}
+                        className={`rounded-xl p-3 text-xs border ${
+                          entry.speaker_type === "ai_interviewer"
+                            ? "bg-navy-850 border-slate-800"
+                            : "bg-charcoal-800 border-slate-700/70"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span
+                            className={`font-semibold ${
+                              entry.speaker_type === "ai_interviewer"
+                                ? "text-brand-300"
+                                : "text-emerald-300"
+                            }`}
+                          >
+                            {entry.speaker_name}
+                          </span>
+                          {entry.was_interrupted && (
+                            <span className="text-[10px] text-orange-300">Barge-in</span>
+                          )}
+                        </div>
+                        <p className="text-slate-200 leading-relaxed">{entry.text}</p>
+                      </div>
+                    ))
+                  )}
+                </>
+              )}
+
+              {activeTab === "history" && (
+                <div className="space-y-2.5">
+                  {aiQuestions.length === 0 ? (
+                    <p className="text-xs text-slate-400">No questions logged yet.</p>
+                  ) : (
+                    aiQuestions.map((q, idx) => (
+                      <div
+                        key={q.id}
+                        className="rounded-xl border border-slate-800 bg-navy-850 p-3 text-xs"
+                      >
+                        <span className="font-mono text-[10px] text-brand-400">Q{idx + 1}</span>
+                        <p className="mt-1 text-slate-200">{q.text}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {activeTab === "notes" && (
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Jot down architecture notes, edge cases, or STAR bullet points..."
+                  className="h-full w-full resize-none rounded-xl border border-slate-800 bg-navy-950 p-3 text-xs text-slate-200 focus:border-brand-400 focus:outline-none"
+                />
+              )}
+            </div>
+
+            {/* Candidate Message / Spoken Answer Fallback Input */}
+            <form onSubmit={sendTextMessage} className="border-t border-slate-800 p-3 flex gap-2">
+              <input
+                value={draftInput}
+                onChange={(e) => setDraftInput(e.target.value)}
+                placeholder="Type an answer or follow-up..."
+                className="flex-1 rounded-xl border border-slate-700 bg-navy-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-brand-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="rounded-xl bg-brand-500 px-3 py-2 text-white hover:bg-brand-400"
+                title="Send Response"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </form>
+          </aside>
+        )}
+      </div>
+
+      {/* BOTTOM CONTROL BAR */}
+      <footer className="flex flex-wrap items-center justify-center gap-3 border-t border-slate-800 bg-charcoal-900 px-4 py-3">
+        <button
+          onClick={toggleMic}
+          className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors ${
+            micOn ? "bg-navy-800 text-white border border-brand-400/50" : "bg-red-500/20 text-red-300 border border-red-500/30"
+          }`}
+        >
+          {micOn ? <Mic className="h-4 w-4 text-emerald-400" /> : <MicOff className="h-4 w-4" />}
+          {micOn ? "Mic On" : "Mic Off"}
+        </button>
+
+        <button
+          onClick={toggleCamera}
+          className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors ${
+            camOn ? "bg-navy-800 text-white border border-slate-700" : "bg-navy-900 text-slate-300 border border-slate-800"
+          }`}
+        >
+          {camOn ? <Video className="h-4 w-4 text-emerald-400" /> : <VideoOff className="h-4 w-4" />}
+          {camOn ? "Camera On" : "Camera Off"}
+        </button>
+
+        <button
+          onClick={() => setSpeakerOn((s) => !s)}
+          className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-navy-900 px-4 py-2.5 text-xs font-medium text-slate-200 hover:bg-navy-800"
+        >
+          {speakerOn ? <Volume2 className="h-4 w-4 text-brand-400" /> : <VolumeX className="h-4 w-4 text-slate-500" />}
+          Speaker
+        </button>
+
+        <button
+          onClick={toggleScreenShare}
+          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium ${
+            screenSharing
+              ? "border-brand-400 bg-brand-500/20 text-brand-300"
+              : "border-slate-800 bg-navy-900 text-slate-200 hover:bg-navy-800"
+          }`}
+        >
+          <MonitorUp className="h-4 w-4" />
+          {screenSharing ? "Stop Share" : "Share Screen"}
+        </button>
+
+        <button
+          onClick={() => setCaptionsOn((c) => !c)}
+          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium ${
+            captionsOn
+              ? "border-brand-400/50 bg-navy-800 text-white"
+              : "border-slate-800 bg-navy-900 text-slate-400"
+          }`}
+        >
+          <Captions className="h-4 w-4" />
+          Captions
+        </button>
+
+        <button
+          onClick={() => setShowCodingStudio((s) => !s)}
+          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium ${
+            showCodingStudio
+              ? "border-brand-400 bg-brand-500/20 text-brand-300"
+              : "border-slate-800 bg-navy-900 text-slate-200 hover:bg-navy-800"
+          }`}
+        >
+          <Code2 className="h-4 w-4" />
+          Coding Studio
+        </button>
+
+        <button
+          onClick={handleInterrupt}
+          className="inline-flex items-center gap-2 rounded-full border border-orange-500/40 bg-orange-500/15 px-4 py-2.5 text-xs font-semibold text-orange-300 hover:bg-orange-500/25"
+          title="Barge-in / Interrupt AI Interviewer"
+        >
+          <Hand className="h-4 w-4" />
+          Interrupt
+        </button>
+
+        <button
+          onClick={() => setSidebarOpen((o) => !o)}
+          className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-navy-900 px-4 py-2.5 text-xs font-medium text-slate-200 hover:bg-navy-800"
+        >
+          <MessageSquare className="h-4 w-4" />
+          Chat &amp; Transcript
+        </button>
+
+        <button
+          onClick={handleEndInterview}
+          disabled={endingSession}
+          className="inline-flex items-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-red-500 disabled:opacity-60"
+        >
+          <PhoneOff className="h-4 w-4" />
+          {endingSession ? "Evaluating..." : "End Interview"}
+        </button>
+      </footer>
+    </div>
+  );
+}

@@ -1,0 +1,83 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: interviewx-postgres
+    environment:
+      POSTGRES_USER: interviewx
+      POSTGRES_PASSWORD: interviewx_secret
+      POSTGRES_DB: interviewx_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U interviewx -d interviewx_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: interviewx-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: interviewx-qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  code-sandbox:
+    build:
+      context: ./infrastructure/sandbox
+      dockerfile: Dockerfile
+    container_name: interviewx-code-sandbox
+    ports:
+      - "8090:8090"
+    mem_limit: 512m
+    cpus: 1.0
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: interviewx-backend
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://interviewx:interviewx_secret@postgres:5432/interviewx_db
+      REDIS_URL: redis://redis:6379/0
+      QDRANT_URL: http://qdrant:6333
+      CODE_SANDBOX_URL: http://code-sandbox:8090
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      code-sandbox:
+        condition: service_started
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: interviewx-frontend
+    environment:
+      VITE_API_URL: http://localhost:8000
+      VITE_WS_URL: ws://localhost:8000
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:
+  qdrant_data:
