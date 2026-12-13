@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -10,7 +11,9 @@ from app.ai.interviewer_engine import (
     generate_ai_turn,
     generate_interview_evaluation,
 )
+from app.core.config import get_settings
 from app.core.deps import get_current_user
+from app.services.redis_cache import cache_service
 from app.database.session import get_db
 from app.models.entities import (
     Interviewer,
@@ -43,9 +46,60 @@ from app.services.avatar_provider import (
 router = APIRouter(tags=["Interviews & Avatars"])
 
 
+DEFAULT_REPLICA_MAP = {
+    "marcus-vance-hr": "r7473bbefa5d",
+    "david-chen-tech": "rbb3d627a705",
+    "arjun-mehta-em": "rff4f230c435",
+    "elena-rostova-hr": "rc8992fe8e8e",
+    "priya-nair-tech": "ra60269d91d3",
+    "claire-bennett-hm": "r042bf0ddb46",
+}
+
+
+async def _fetch_tavus_replica_previews() -> dict[str, dict[str, str]]:
+    cached = cache_service.get_json("tavus:replica_previews")
+    if cached:
+        return cached
+    settings = get_settings()
+    if not settings.TAVUS_API_KEY.strip():
+        return {}
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(
+                "https://tavusapi.com/v2/replicas?verbose=true&limit=50",
+                headers={"x-api-key": settings.TAVUS_API_KEY},
+            )
+            if resp.status_code >= 400:
+                return {}
+            mapping: dict[str, dict[str, str]] = {}
+            for item in resp.json().get("data", []):
+                rid = item.get("replica_id")
+                if rid and item.get("thumbnail_video_url"):
+                    mapping[rid] = {
+                        "video": item["thumbnail_video_url"],
+                        "image": item.get("thumbnail_image_url") or "",
+                    }
+            if mapping:
+                cache_service.set_json("tavus:replica_previews", mapping, ttl_seconds=1800)
+            return mapping
+    except httpx.HTTPError:
+        return {}
+
+
 @router.get("/interviewers", response_model=list[InterviewerOut])
-def list_interviewers(db: Session = Depends(get_db)):
-    return db.query(Interviewer).order_by(Interviewer.gender_presentation.asc(), Interviewer.name.asc()).all()
+async def list_interviewers(db: Session = Depends(get_db)):
+    rows = db.query(Interviewer).order_by(Interviewer.gender_presentation.asc(), Interviewer.name.asc()).all()
+    previews = await _fetch_tavus_replica_previews()
+    result: list[InterviewerOut] = []
+    for row in rows:
+        rep_id = DEFAULT_REPLICA_MAP.get(row.slug) or row.provider_avatar_id
+        media = previews.get(rep_id or "", {})
+        out = InterviewerOut.model_validate(row)
+        out.provider_avatar_id = rep_id
+        out.preview_video_url = media.get("video")
+        out.preview_image_url = media.get("image")
+        result.append(out)
+    return result
 
 
 @router.post("/interviews", response_model=InterviewSessionOut, status_code=status.HTTP_201_CREATED)

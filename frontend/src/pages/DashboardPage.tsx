@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import {
   AlertTriangle,
   BarChart3,
@@ -16,6 +17,7 @@ import {
   TrendingUp,
   Upload,
   UserCheck,
+  Video,
   X,
 } from "lucide-react";
 import { Navbar } from "../components/Navbar";
@@ -155,22 +157,22 @@ export function DashboardPage() {
   });
 
   return (
-    <div className="min-h-screen bg-[#060911] text-slate-100">
+    <div className="min-h-screen text-slate-100">
       <Navbar />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
         {/* Welcome Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 studio-surface rounded-xl p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 studio-surface rounded-2xl p-6 border-t-2 border-t-blue-500">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-blue-400">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-cyan-300">
               Candidate Command Center
             </p>
             <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-white">
               Welcome back, {summary?.welcome_name ?? "Candidate"}
             </h1>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-slate-300">
               Target Role:{" "}
-              <span className="text-slate-200 font-medium">
+              <span className="text-cyan-200 font-medium">
                 {summary?.target_role || "Not configured yet"}
               </span>{" "}
               {summary?.target_company ? `• ${summary.target_company}` : ""}
@@ -180,14 +182,14 @@ export function DashboardPage() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={() => setShowJdModal(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.03] px-4 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:bg-white/[0.07] transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-4 py-2.5 text-xs sm:text-sm font-medium text-indigo-100 hover:bg-indigo-500/25 transition-colors"
             >
-              <Target className="h-4 w-4 text-blue-400" />
+              <Target className="h-4 w-4 text-cyan-300" />
               Analyze Job Description
             </button>
             <button
               onClick={() => setShowNewModal(true)}
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2 text-xs sm:text-sm font-semibold text-[#060911] hover:bg-slate-200 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl btn-vibrant px-5 py-2.5 text-xs sm:text-sm"
             >
               <Play className="h-4 w-4" />
               Start New Interview
@@ -238,36 +240,124 @@ export function DashboardPage() {
               value: isLoading ? "—" : String(summary?.total_interviews ?? 0),
               sub: `${summary?.completed_interviews ?? 0} completed`,
               icon: Briefcase,
+              border: "border-t-2 border-t-blue-500",
+              iconColor: "text-blue-400",
             },
             {
               label: "Average Score",
               value: isLoading ? "—" : `${summary?.average_score ?? 0}/100`,
               sub: "Transparent rubric average",
               icon: BarChart3,
+              border: "border-t-2 border-t-emerald-400",
+              iconColor: "text-emerald-400",
             },
             {
               label: "Technical Performance",
               value: isLoading ? "—" : `${summary?.technical_performance ?? 0}/100`,
               sub: "Architecture, DSA & stack depth",
               icon: TrendingUp,
+              border: "border-t-2 border-t-violet-400",
+              iconColor: "text-violet-400",
             },
             {
               label: "Communication Clarity",
               value: isLoading ? "—" : `${summary?.communication_performance ?? 0}/100`,
               sub: "Structure, relevance & pacing",
               icon: UserCheck,
+              border: "border-t-2 border-t-cyan-400",
+              iconColor: "text-cyan-400",
             },
           ].map((kpi) => (
-            <div key={kpi.label} className="glass-card p-5">
+            <motion.div
+              key={kpi.label}
+              whileHover={{ y: -3 }}
+              className={`studio-surface rounded-2xl p-5 ${kpi.border}`}
+            >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-400">{kpi.label}</span>
-                <kpi.icon className="h-4 w-4 text-brand-400" />
+                <span className="text-xs font-medium text-slate-300">{kpi.label}</span>
+                <kpi.icon className={`h-4 w-4 ${kpi.iconColor}`} />
               </div>
               <p className="mt-3 text-2xl font-bold text-white font-mono">{kpi.value}</p>
               <p className="mt-1 text-xs text-slate-400">{kpi.sub}</p>
-            </div>
+            </motion.div>
           ))}
         </div>
+
+        {/* Photorealistic Video Interviewer Selector Strip */}
+        {interviewers.length > 0 && (
+          <div className="studio-surface rounded-2xl p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-widest text-cyan-300">
+                  Live Photorealistic Video Roster
+                </p>
+                <h2 className="font-display text-lg font-bold text-white">
+                  Choose Your AI-Generated Interviewer
+                </h2>
+              </div>
+              <span className="text-xs text-slate-400">
+                Click any interviewer below to launch a live video room
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {interviewers.map((person) => (
+                <motion.div
+                  key={person.id}
+                  whileHover={{ y: -4 }}
+                  className="rounded-xl border border-blue-400/20 bg-[#0B132B]/90 overflow-hidden flex flex-col justify-between group"
+                >
+                  <div>
+                    <div className="relative aspect-video bg-[#070B1A] overflow-hidden border-b border-blue-400/15">
+                      {person.preview_video_url ? (
+                        <video
+                          src={person.preview_video_url}
+                          poster={person.preview_image_url ?? undefined}
+                          autoPlay
+                          muted
+                          loop
+                          playsInline
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center bg-gradient-to-br from-blue-600/20 to-violet-600/20 text-xs text-cyan-200">
+                          <Video className="h-5 w-5 mr-1.5" />
+                          Live WebRTC Avatar
+                        </div>
+                      )}
+                      <span className="absolute top-2.5 left-2.5 rounded bg-blue-600/85 px-2 py-0.5 text-[10px] font-semibold text-white">
+                        AI-Generated
+                      </span>
+                      <span className="absolute top-2.5 right-2.5 rounded bg-black/60 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
+                        {person.accent}
+                      </span>
+                    </div>
+                    <div className="p-4">
+                      <h3 className="font-display text-sm font-bold text-white">{person.name}</h3>
+                      <p className="text-xs text-cyan-300">{person.role_title}</p>
+                      <p className="mt-1.5 text-[11px] text-slate-300 line-clamp-2">
+                        {person.specialty}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="px-4 pb-4">
+                    <button
+                      onClick={() => {
+                        setInterviewerSlug(person.slug);
+                        setTitle(`${person.role_title} Practice Session`);
+                        setShowNewModal(true);
+                      }}
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg btn-vibrant py-2 text-xs"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      Interview with {person.name.replace(" (AI)", "")}
+                    </button>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Middle Grid: Progress + Resume & Job Match */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

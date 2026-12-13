@@ -20,6 +20,8 @@ class InterviewerOut(BaseModel):
     avatar_provider: str
     provider_avatar_id: str | None = None
     provider_persona_id: str | None = None
+    preview_video_url: str | None = None
+    preview_image_url: str | None = None
     bio: str
     is_ai_generated: bool = True
 

@@ -14,14 +14,16 @@ function AuthShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-[#060911] text-slate-100 grid grid-cols-1 lg:grid-cols-12">
+    <div className="min-h-screen text-slate-100 grid grid-cols-1 lg:grid-cols-12">
       {/* Left Studio Overview */}
-      <div className="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-white/[0.07] bg-[#080C16] bg-grid-subtle p-10">
+      <div className="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-blue-400/15 bg-[#091025] bg-grid-subtle p-10">
         <Link to="/" className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#060911] font-display font-extrabold text-sm">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-cyan-400 text-white font-display font-extrabold text-sm shadow-lg shadow-blue-500/30">
             IX
           </div>
-          <span className="font-display text-base font-bold text-white">InterviewX Studio</span>
+          <span className="font-display text-base font-bold text-white">
+            InterviewX <span className="text-cyan-300">AI</span>
+          </span>
         </Link>
 
         <div className="space-y-6">
@@ -149,7 +151,7 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-white py-2.5 text-sm font-semibold text-[#060911] hover:bg-slate-200 disabled:opacity-60 transition-colors"
+          className="w-full rounded-xl btn-vibrant py-2.5 text-sm disabled:opacity-60"
         >
           {loading ? "Signing in..." : "Sign In"}
         </button>
@@ -281,7 +283,7 @@ export function RegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-white py-2.5 text-sm font-semibold text-[#060911] hover:bg-slate-200 disabled:opacity-60 transition-colors"
+          className="w-full rounded-xl btn-vibrant py-2.5 text-sm disabled:opacity-60"
         >
           {loading ? "Creating account..." : "Create Account"}
         </button>

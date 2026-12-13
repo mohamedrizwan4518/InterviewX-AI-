@@ -44,6 +44,8 @@ export interface Interviewer {
   avatar_provider: string;
   provider_avatar_id: string | null;
   provider_persona_id: string | null;
+  preview_video_url?: string | null;
+  preview_image_url?: string | null;
   bio: string;
   is_ai_generated: boolean;
 }

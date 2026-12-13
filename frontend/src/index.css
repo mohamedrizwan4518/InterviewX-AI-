@@ -5,7 +5,12 @@
 @layer base {
   body {
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    background-color: #060911;
+    background-color: #070b1a;
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.16), transparent 36%),
+      radial-gradient(circle at 88% 14%, rgba(139, 92, 246, 0.15), transparent 38%),
+      radial-gradient(circle at 50% 88%, rgba(6, 182, 212, 0.10), transparent 44%);
+    background-attachment: fixed;
   }
 
   h1, h2, h3, .font-display {
@@ -16,20 +21,24 @@
 
 @layer utilities {
   .studio-surface {
-    background: linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(9, 14, 26, 0.92) 100%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(160deg, rgba(19, 30, 62, 0.78) 0%, rgba(11, 18, 38, 0.92) 100%);
+    border: 1px solid rgba(96, 165, 250, 0.18);
+    box-shadow: 0 12px 36px -14px rgba(15, 23, 42, 0.8);
   }
   .glass-panel {
-    @apply bg-[#0A0F1C]/85 backdrop-blur-md border border-white/[0.08];
+    @apply bg-[#0B1228]/85 backdrop-blur-md border border-blue-400/20;
   }
   .glass-card {
-    @apply bg-[#0B1120]/90 backdrop-blur-sm border border-white/[0.08] rounded-xl;
+    @apply bg-[#0E1733]/85 backdrop-blur-md border border-blue-400/20 rounded-2xl shadow-xl shadow-indigo-950/40;
+  }
+  .btn-vibrant {
+    @apply bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 text-white font-semibold shadow-lg shadow-blue-600/30 hover:brightness-110 transition-all;
   }
   .bg-grid-subtle {
-    background-size: 32px 32px;
+    background-size: 36px 36px;
     background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+      linear-gradient(to right, rgba(96, 165, 250, 0.055) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(96, 165, 250, 0.055) 1px, transparent 1px);
   }
 }
 
@@ -38,12 +47,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #060911;
+  background: #070b1a;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #1e3a8a;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #3b82f6;
 }
