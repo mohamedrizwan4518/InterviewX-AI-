@@ -2,12 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  body {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-color: #060911;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+    letter-spacing: -0.025em;
+  }
+}
+
 @layer utilities {
+  .studio-surface {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.72) 0%, rgba(9, 14, 26, 0.92) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
   .glass-panel {
-    @apply bg-navy-900/80 backdrop-blur-md border border-slate-800/80;
+    @apply bg-[#0A0F1C]/85 backdrop-blur-md border border-white/[0.08];
   }
   .glass-card {
-    @apply bg-navy-850/75 backdrop-blur-sm border border-slate-800/90 rounded-2xl;
+    @apply bg-[#0B1120]/90 backdrop-blur-sm border border-white/[0.08] rounded-xl;
+  }
+  .bg-grid-subtle {
+    background-size: 32px 32px;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
   }
 }
 
@@ -16,7 +38,7 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #090e1a;
+  background: #060911;
 }
 ::-webkit-scrollbar-thumb {
   background: #1e293b;

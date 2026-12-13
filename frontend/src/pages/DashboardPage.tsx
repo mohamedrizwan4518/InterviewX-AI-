@@ -155,17 +155,17 @@ export function DashboardPage() {
   });
 
   return (
-    <div className="min-h-screen bg-navy-950 text-slate-100">
+    <div className="min-h-screen bg-[#060911] text-slate-100">
       <Navbar />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
         {/* Welcome Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 glass-card p-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 studio-surface rounded-xl p-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
+            <p className="font-mono text-[11px] uppercase tracking-widest text-blue-400">
               Candidate Command Center
             </p>
-            <h1 className="mt-1 text-2xl sm:text-3xl font-bold text-white">
+            <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-white">
               Welcome back, {summary?.welcome_name ?? "Candidate"}
             </h1>
             <p className="mt-1 text-sm text-slate-400">
@@ -180,14 +180,14 @@ export function DashboardPage() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={() => setShowJdModal(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-navy-900 px-4 py-2.5 text-sm font-medium text-slate-200 hover:bg-navy-800 transition-colors"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/[0.12] bg-white/[0.03] px-4 py-2 text-xs sm:text-sm font-medium text-slate-200 hover:bg-white/[0.07] transition-colors"
             >
-              <Target className="h-4 w-4 text-brand-400" />
+              <Target className="h-4 w-4 text-blue-400" />
               Analyze Job Description
             </button>
             <button
               onClick={() => setShowNewModal(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-400 transition-colors shadow-lg shadow-brand-500/20"
+              className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2 text-xs sm:text-sm font-semibold text-[#060911] hover:bg-slate-200 transition-colors"
             >
               <Play className="h-4 w-4" />
               Start New Interview
