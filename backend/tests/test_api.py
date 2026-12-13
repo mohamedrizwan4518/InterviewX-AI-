@@ -612,3 +612,64 @@ def test_full_signup_dossier_photo_preview_and_ai_prompt(client: TestClient, tmp
         assert "Techosis Labs" in sys_prompt_used
         assert "Achariya College of Engineering" in sys_prompt_used
         assert "National AI Hackathon" in sys_prompt_used
+
+
+def test_group_discussion_admin_company_crud_and_smtp(client: TestClient):
+    from app.agents.panel_orchestrator import select_gd_peer
+    from app.services.email_service import send_verification_email
+
+    assert select_gd_peer(0).role_title == "Data & Feasibility Peer"
+    assert select_gd_peer(1).role_title == "Product & Strategy Peer"
+    assert select_gd_peer(2).role_title == "Architecture & Risk Peer"
+
+    # SMTP transactional sender works when configured
+    with patch("app.services.email_service.get_settings") as mock_s, patch("smtplib.SMTP") as mock_smtp:
+        mock_s.return_value.SMTP_HOST = "smtp.example.com"
+        mock_s.return_value.SMTP_PORT = 587
+        mock_s.return_value.SMTP_USER = "mailer@interviewx.ai"
+        mock_s.return_value.SMTP_PASSWORD = "secret"
+        mock_s.return_value.SMTP_FROM = "noreply@interviewx.ai"
+        mock_s.return_value.SMTP_USE_TLS = True
+        mock_s.return_value.FRONTEND_URL = "http://localhost:5173"
+        sent = send_verification_email("user@interviewx.ai", "Rizwan", "tok-abc")
+        assert sent is True
+        mock_smtp.return_value.__enter__.return_value.send_message.assert_called_once()
+
+    # Admin company CRUD
+    admin_login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "admin@interviewx.ai", "password": "AdminInterviewX@2026"},
+    )
+    assert admin_login.status_code == 200
+    admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
+
+    created = client.post(
+        "/api/v1/admin/companies",
+        headers=admin_headers,
+        json={
+            "name": "Zoho Corp",
+            "industry": "Enterprise SaaS",
+            "interview_style": "System Programming & Low-Level Design",
+            "focus_areas": ["C++ / Java", "Data Structures", "DBMS"],
+            "description": "Practice template inspired by Zoho engineering rounds.",
+        },
+    )
+    assert created.status_code == 200
+    cid = created.json()["id"]
+
+    deleted = client.delete(f"/api/v1/admin/companies/{cid}", headers=admin_headers)
+    assert deleted.status_code == 200
+    assert deleted.json()["id"] == cid
+
+    # Group Discussion session turn
+    gd_sess = client.post(
+        "/api/v1/interviews",
+        headers=admin_headers,
+        json={"title": "AI Governance Group Discussion", "interview_mode": "group_discussion"},
+    )
+    assert gd_sess.status_code == 201
+    gsid = gd_sess.json()["id"]
+    with patch("app.api.interviews.generate_ai_turn", new=AsyncMock(return_value={"configured": True, "provider": "gemini", "reply": "Let us inspect ROI.", "error": None})) as mocked_gd:
+        r = client.post(f"/api/v1/interviews/{gsid}/start-turn", headers=admin_headers)
+        assert r.status_code == 200
+        assert "GROUP DISCUSSION (GD) MULTI-PEER SIMULATION ACTIVE" in mocked_gd.call_args.args[0]

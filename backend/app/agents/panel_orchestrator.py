@@ -55,3 +55,42 @@ def build_panel_agent_instruction(base_prompt: str, agent: PanelAgent, asked_que
         f"{asked_block}\n"
         f"Address the candidate naturally from the perspective of {agent.role_title}."
     )
+
+
+GD_PEERS: list[PanelAgent] = [
+    PanelAgent(
+        key="gd_analyst",
+        display_name="Aarav Verma (AI Peer)",
+        role_title="Data & Feasibility Peer",
+        focus="Data-backed metrics, budget constraints, and quantifiable ROI trade-offs.",
+    ),
+    PanelAgent(
+        key="gd_strategist",
+        display_name="Maya Lin (AI Peer)",
+        role_title="Product & Strategy Peer",
+        focus="Customer adoption, market differentiation, user ethics, and stakeholder alignment.",
+    ),
+    PanelAgent(
+        key="gd_architect",
+        display_name="Zaid Khan (AI Peer)",
+        role_title="Architecture & Risk Peer",
+        focus="Operational resilience, edge-case failure modes, and execution feasibility.",
+    ),
+]
+
+
+def select_gd_peer(turn_index: int) -> PanelAgent:
+    """Rotate across the 3 peer participants in a Group Discussion round."""
+    return GD_PEERS[turn_index % len(GD_PEERS)]
+
+
+def build_gd_peer_instruction(base_prompt: str, peer: PanelAgent, recent_turns: list[str]) -> str:
+    context = "\n".join(f"- {t[:160]}" for t in recent_turns[-6:]) or "Opening round of discussion."
+    return (
+        f"{base_prompt}\n\n"
+        f"GROUP DISCUSSION (GD) MULTI-PEER SIMULATION ACTIVE:\n"
+        f"- You are now speaking as peer participant: {peer.display_name} ({peer.role_title}).\n"
+        f"- Your Discussion Perspective: {peer.focus}\n"
+        f"- Rules: React briefly (2-3 sentences) to what the candidate or previous peer said, add one sharp new angle or constructive counterpoint, and invite the candidate's viewpoint naturally.\n"
+        f"- Recent Discussion Points:\n{context}"
+    )

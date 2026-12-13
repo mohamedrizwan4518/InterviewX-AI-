@@ -7,7 +7,12 @@ import jwt
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy.orm import Session
 
-from app.agents.panel_orchestrator import build_panel_agent_instruction, select_panel_agent
+from app.agents.panel_orchestrator import (
+    build_gd_peer_instruction,
+    build_panel_agent_instruction,
+    select_gd_peer,
+    select_panel_agent,
+)
 from app.ai.interviewer_engine import build_interviewer_system_prompt, generate_ai_turn
 from app.core.security import decode_token
 from app.database.session import SessionLocal
@@ -184,7 +189,13 @@ async def interview_websocket(websocket: WebSocket, session_id: str, token: str 
                 speaker_name = session.interviewer.name if session.interviewer else "AI Interviewer"
                 agent_role = session.interviewer.role_title if session.interviewer else "AI Interviewer"
 
-                if session.is_panel_mode:
+                if session.interview_mode == "group_discussion":
+                    asked = [r.text for r in history_rows if r.speaker_type == "ai_interviewer"]
+                    gd_peer = select_gd_peer(len(asked))
+                    sys_prompt = build_gd_peer_instruction(sys_prompt, gd_peer, asked)
+                    speaker_name = f"{gd_peer.display_name} ({gd_peer.role_title})"
+                    agent_role = gd_peer.role_title
+                elif session.is_panel_mode:
                     asked = [
                         r.text for r in history_rows if r.speaker_type == "ai_interviewer"
                     ]

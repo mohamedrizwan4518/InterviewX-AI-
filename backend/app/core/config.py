@@ -84,6 +84,14 @@ class Settings(BaseSettings):
     MERCHANT_UPI_ID: str = ""
     MERCHANT_NAME: str = "InterviewX AI"
 
+    # Optional Production Transactional Email (SMTP)
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = ""
+    SMTP_USE_TLS: bool = True
+
     @field_validator("BACKEND_CORS_ORIGINS", mode="before")
     @classmethod
     def parse_cors(cls, v: Any) -> list[str]:

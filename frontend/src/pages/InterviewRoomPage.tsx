@@ -695,26 +695,35 @@ export function InterviewRoomPage() {
                   )}
                 </div>
 
-                {session.is_panel_mode && (
+                {(session.interview_mode === "group_discussion" || session.is_panel_mode) && (
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-left">
-                    {["HR Manager", "Technical Lead", "Senior Engineer", "Hiring Manager"].map(
-                      (panelRole) => {
-                        const isSpeaking = activePanelRole === panelRole;
-                        return (
-                          <div
-                            key={panelRole}
-                            className={`rounded-lg border p-2.5 text-[11px] ${
-                              isSpeaking
-                                ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-200"
-                                : "border-white/[0.08] bg-canvas/80 text-slate-300"
-                            }`}
-                          >
-                            <span className="font-semibold accent-text block">{panelRole} (AI)</span>
-                            <span>{isSpeaking ? "Speaking Turn" : "Context Synced"}</span>
-                          </div>
-                        );
-                      }
-                    )}
+                    {(session.interview_mode === "group_discussion"
+                      ? ["Data & Feasibility Peer", "Product & Strategy Peer", "Architecture & Risk Peer", "Candidate (You)"]
+                      : ["HR Manager", "Technical Lead", "Senior Engineer", "Hiring Manager"]
+                    ).map((panelRole) => {
+                      const isSpeaking = activePanelRole === panelRole;
+                      return (
+                        <div
+                          key={panelRole}
+                          className={`rounded-lg border p-2.5 text-[11px] ${
+                            isSpeaking
+                              ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-200"
+                              : "border-white/[0.08] bg-canvas/80 text-slate-300"
+                          }`}
+                        >
+                          <span className="font-semibold accent-text block">
+                            {panelRole.includes("You") ? panelRole : `${panelRole} (AI)`}
+                          </span>
+                          <span>
+                            {panelRole.includes("You")
+                              ? "Active Participant"
+                              : isSpeaking
+                              ? "Speaking Turn"
+                              : "Context Synced"}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>

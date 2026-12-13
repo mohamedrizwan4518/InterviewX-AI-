@@ -466,6 +466,19 @@ export function CareerAndSkillsSection({
           </div>
         </div>
       </div>
+
+      <div>
+        <label className="block text-[11px] font-medium text-slate-300 mb-1">
+          Self-Introduction / Executive Bio
+        </label>
+        <textarea
+          rows={2}
+          value={draft.bio}
+          onChange={(e) => setDraft((d) => ({ ...d, bio: e.target.value }))}
+          placeholder="Brief 2-3 sentence summary about your background, core strengths, and what excites you..."
+          className="w-full rounded-lg border border-white/[0.12] bg-inset px-3 py-2 text-xs text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
+        />
+      </div>
     </div>
   );
 }

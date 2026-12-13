@@ -6,6 +6,12 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.agents.panel_orchestrator import (
+    build_gd_peer_instruction,
+    build_panel_agent_instruction,
+    select_gd_peer,
+    select_panel_agent,
+)
 from app.ai.interviewer_engine import (
     build_interviewer_system_prompt,
     generate_ai_turn,
@@ -248,10 +254,19 @@ async def trigger_opening_turn(
     resume = db.get(Resume, session.resume_id) if session.resume_id else None
     jd = db.get(JobDescription, session.job_description_id) if session.job_description_id else None
     sys_prompt = build_interviewer_system_prompt(session, session.interviewer, resume, jd)
+    speaker_name = session.interviewer.name if session.interviewer else "AI Interviewer"
+    if session.interview_mode == "group_discussion":
+        peer = select_gd_peer(0)
+        sys_prompt = build_gd_peer_instruction(sys_prompt, peer, [])
+        speaker_name = f"{peer.display_name} ({peer.role_title})"
+    elif session.is_panel_mode:
+        agent = select_panel_agent(0)
+        sys_prompt = build_panel_agent_instruction(sys_prompt, agent, [])
+        speaker_name = f"{agent.display_name} ({agent.role_title})"
+
     result = await generate_ai_turn(sys_prompt, [], user_message=None)
 
     if result["reply"]:
-        speaker_name = session.interviewer.name if session.interviewer else "AI Interviewer"
         db.add(
             TranscriptEntry(
                 session_id=session.id,
@@ -317,10 +332,20 @@ async def send_interview_message(
     resume = db.get(Resume, session.resume_id) if session.resume_id else None
     jd = db.get(JobDescription, session.job_description_id) if session.job_description_id else None
     sys_prompt = build_interviewer_system_prompt(session, session.interviewer, resume, jd)
+    speaker_name = session.interviewer.name if session.interviewer else "AI Interviewer"
+    asked = [row.text for row in history_rows if row.speaker_type == "ai_interviewer"]
+    if session.interview_mode == "group_discussion":
+        peer = select_gd_peer(len(asked))
+        sys_prompt = build_gd_peer_instruction(sys_prompt, peer, asked)
+        speaker_name = f"{peer.display_name} ({peer.role_title})"
+    elif session.is_panel_mode:
+        agent = select_panel_agent(len(asked))
+        sys_prompt = build_panel_agent_instruction(sys_prompt, agent, asked)
+        speaker_name = f"{agent.display_name} ({agent.role_title})"
+
     result = await generate_ai_turn(sys_prompt, history, user_message=payload.text.strip())
 
     if result["reply"]:
-        speaker_name = session.interviewer.name if session.interviewer else "AI Interviewer"
         db.add(
             TranscriptEntry(
                 session_id=session.id,

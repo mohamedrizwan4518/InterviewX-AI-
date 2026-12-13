@@ -730,6 +730,7 @@ export function DashboardPage() {
                   <option value="system_design">System Design Interview</option>
                   <option value="stress">Stress Interview</option>
                   <option value="panel">Panel Interview</option>
+                  <option value="group_discussion">Group Discussion (Multi-Peer)</option>
                   <option value="case_study">Case Study Interview</option>
                 </select>
               </div>

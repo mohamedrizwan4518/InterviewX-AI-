@@ -108,3 +108,17 @@ def create_company_template(
     db.commit()
     db.refresh(company)
     return company
+
+
+@router.delete("/companies/{company_id}")
+def delete_company_template(
+    company_id: str,
+    _: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    company = db.get(Company, company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Company template not found.")
+    db.delete(company)
+    db.commit()
+    return {"message": "Company template deleted.", "id": company_id}

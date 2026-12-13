@@ -5,7 +5,7 @@ from pathlib import Path
 import uuid
 
 import jwt
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Request, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,11 @@ from app.core.security import (
 from app.database.session import get_db
 from app.models.entities import CandidateDossier, CandidateProfile, RefreshToken, User, UserPreferences
 from app.resume.extractor import analyze_resume_text, extract_text_from_file
+from app.services.email_service import (
+    send_password_reset_email,
+    send_verification_email,
+    smtp_is_configured,
+)
 from app.schemas.auth import (
     CandidateDossierInput,
     ForgotPasswordRequest,
@@ -181,7 +186,12 @@ def _issue_tokens(user: User, db: Session, verification_preview: str | None = No
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, request: Request, db: Session = Depends(get_db)):
+def register(
+    payload: RegisterRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     auth_rate_limiter.check(request)
     existing = db.query(User).filter(User.email == payload.email.lower()).first()
     if existing:
@@ -217,6 +227,8 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
     db.refresh(user)
 
     settings = get_settings()
+    if smtp_is_configured():
+        background_tasks.add_task(send_verification_email, user.email, user.full_name, verification_code)
     preview = verification_code if settings.ENVIRONMENT == "development" else None
     return _issue_tokens(user, db, verification_preview=preview)
 
@@ -291,7 +303,12 @@ def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
 
 
 @router.post("/forgot-password")
-def forgot_password(payload: ForgotPasswordRequest, request: Request, db: Session = Depends(get_db)):
+def forgot_password(
+    payload: ForgotPasswordRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     auth_rate_limiter.check(request)
     user = db.query(User).filter(User.email == payload.email.lower()).first()
     reset_preview = None
@@ -300,6 +317,8 @@ def forgot_password(payload: ForgotPasswordRequest, request: Request, db: Sessio
         user.reset_token_hash = hash_token(raw_reset)
         user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
         db.commit()
+        if smtp_is_configured():
+            background_tasks.add_task(send_password_reset_email, user.email, raw_reset)
         if get_settings().ENVIRONMENT == "development":
             reset_preview = raw_reset
     return {

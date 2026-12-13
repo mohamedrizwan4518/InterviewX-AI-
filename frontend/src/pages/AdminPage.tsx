@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, IndianRupee, Shield, Server, Users } from "lucide-react";
+import { Building2, CheckCircle2, IndianRupee, Plus, Shield, Server, Trash2, Users } from "lucide-react";
 import { Navbar } from "../components/Navbar";
 import { api } from "../services/api";
 import { useAuthStore } from "../stores/authStore";
+import type { Company } from "../types";
 
 interface AdminMetrics {
   users_count: number;
@@ -62,6 +64,42 @@ export function AdminPage() {
     mutationFn: async ({ id, subscription_tier }: { id: string; subscription_tier: string }) =>
       api.patch(`/admin/users/${id}`, { subscription_tier }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-users"] }),
+  });
+
+  const [compName, setCompName] = useState("");
+  const [compIndustry, setCompIndustry] = useState("");
+  const [compStyle, setCompStyle] = useState("");
+  const [compFocus, setCompFocus] = useState("");
+  const [compDesc, setCompDesc] = useState("");
+
+  const { data: companies = [] } = useQuery<Company[]>({
+    queryKey: ["companies"],
+    queryFn: async () => (await api.get("/companies")).data,
+    enabled: user?.role === "admin",
+  });
+
+  const createCompanyMutation = useMutation({
+    mutationFn: async () =>
+      api.post("/admin/companies", {
+        name: compName.trim(),
+        industry: compIndustry.trim(),
+        interview_style: compStyle.trim(),
+        focus_areas: compFocus.split(",").map((s) => s.trim()).filter(Boolean),
+        description: compDesc.trim() || `Publicly inspired preparation template for ${compName.trim()}.`,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["companies"] });
+      setCompName("");
+      setCompIndustry("");
+      setCompStyle("");
+      setCompFocus("");
+      setCompDesc("");
+    },
+  });
+
+  const deleteCompanyMutation = useMutation({
+    mutationFn: async (id: string) => api.delete(`/admin/companies/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["companies"] }),
   });
 
   const approveMutation = useMutation({
@@ -163,8 +201,84 @@ export function AdminPage() {
           </div>
         </div>
 
+        <div className="glass-card p-6 space-y-5">
+          <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2">
+            <Building2 className="h-4 w-4 accent-text" />
+            Company Interview Template Management ({companies.length})
+          </h2>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              createCompanyMutation.mutate();
+            }}
+            className="grid grid-cols-1 sm:grid-cols-5 gap-2.5 text-xs"
+          >
+            <input
+              required
+              value={compName}
+              onChange={(e) => setCompName(e.target.value)}
+              placeholder="Company (e.g., Zoho)"
+              className="rounded-lg border border-white/[0.12] bg-inset px-3 py-2 text-[#FAF8F5]"
+            />
+            <input
+              required
+              value={compIndustry}
+              onChange={(e) => setCompIndustry(e.target.value)}
+              placeholder="Industry (Enterprise SaaS)"
+              className="rounded-lg border border-white/[0.12] bg-inset px-3 py-2 text-[#FAF8F5]"
+            />
+            <input
+              required
+              value={compStyle}
+              onChange={(e) => setCompStyle(e.target.value)}
+              placeholder="Style (DSA + System Design)"
+              className="rounded-lg border border-white/[0.12] bg-inset px-3 py-2 text-[#FAF8F5]"
+            />
+            <input
+              required
+              value={compFocus}
+              onChange={(e) => setCompFocus(e.target.value)}
+              placeholder="Focus areas (comma-separated)"
+              className="rounded-lg border border-white/[0.12] bg-inset px-3 py-2 text-[#FAF8F5]"
+            />
+            <button
+              type="submit"
+              disabled={createCompanyMutation.isPending}
+              className="btn-executive inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Template
+            </button>
+          </form>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            {companies.map((c) => (
+              <div
+                key={c.id}
+                className="flex items-start justify-between gap-2 rounded-xl border border-white/[0.08] bg-inset p-3.5"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold text-[#FAF8F5] truncate">{c.name}</p>
+                  <p className="text-[11px] accent-text truncate">{c.interview_style}</p>
+                  <p className="mt-1 text-[11px] text-slate-400 truncate">
+                    {c.focus_areas.join(" • ")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => deleteCompanyMutation.mutate(c.id)}
+                  className="text-slate-400 hover:text-red-400 p-1 shrink-0"
+                  title="Delete Company Template"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
         <div className="glass-card p-6">
-          <h2 className="text-base font-semibold text-white flex items-center gap-2 mb-4">
+          <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2 mb-4">
             <IndianRupee className="h-4 w-4 text-emerald-400" />
             INR Payments &amp; Bank Settlement Queue
           </h2>
