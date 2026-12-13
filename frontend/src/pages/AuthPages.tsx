@@ -14,21 +14,21 @@ function AuthShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen text-slate-100 grid grid-cols-1 lg:grid-cols-12">
+    <div className="min-h-screen bg-canvas text-slate-100 grid grid-cols-1 lg:grid-cols-12">
       {/* Left Studio Overview */}
-      <div className="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-blue-400/15 bg-[#091025] bg-grid-subtle p-10">
+      <div className="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-white/[0.08] bg-inset p-10">
         <Link to="/" className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-cyan-400 text-white font-display font-extrabold text-sm shadow-lg shadow-blue-500/30">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg btn-executive font-display font-extrabold text-sm">
             IX
           </div>
           <span className="font-display text-base font-bold text-white">
-            InterviewX <span className="text-cyan-300">AI</span>
+            InterviewX <span className="accent-text">AI</span>
           </span>
         </Link>
 
         <div className="space-y-6">
-          <p className="font-mono text-xs uppercase tracking-widest text-blue-400">
-            Corporate Assessment Environment
+          <p className="font-mono text-xs uppercase tracking-widest accent-text">
+            Executive Interview Workspace
           </p>
           <h2 className="font-display text-3xl font-bold text-white leading-tight">
             Face the Interview. Master the Experience. Get Hired.
@@ -332,11 +332,11 @@ export function ForgotPasswordPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Registered email address"
-            className="w-full rounded-lg border border-white/[0.1] bg-[#0B1120] px-4 py-2.5 text-sm text-white"
+            className="w-full rounded-lg border border-white/[0.1] bg-inset px-4 py-2.5 text-sm text-white focus:border-amber-400/50 focus:outline-none"
           />
           <button
             type="submit"
-            className="w-full rounded-lg bg-white py-2.5 text-sm font-semibold text-[#060911] hover:bg-slate-200"
+            className="btn-executive w-full rounded-lg py-2.5 text-sm font-semibold"
           >
             Request Reset Token
           </button>
@@ -352,7 +352,7 @@ export function ForgotPasswordPage() {
             value={token}
             onChange={(e) => setToken(e.target.value)}
             placeholder="Reset token"
-            className="w-full rounded-lg border border-white/[0.1] bg-[#0B1120] px-4 py-2.5 text-sm text-white"
+            className="w-full rounded-lg border border-white/[0.1] bg-inset px-4 py-2.5 text-sm text-white focus:border-amber-400/50 focus:outline-none"
           />
           <input
             type="password"
@@ -361,11 +361,11 @@ export function ForgotPasswordPage() {
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="New password (8+ chars)"
-            className="w-full rounded-lg border border-white/[0.1] bg-[#0B1120] px-4 py-2.5 text-sm text-white"
+            className="w-full rounded-lg border border-white/[0.1] bg-inset px-4 py-2.5 text-sm text-white focus:border-amber-400/50 focus:outline-none"
           />
           <button
             type="submit"
-            className="w-full rounded-lg bg-white py-2.5 text-sm font-semibold text-[#060911] hover:bg-slate-200"
+            className="btn-executive w-full rounded-lg py-2.5 text-sm font-semibold"
           >
             Update Password
           </button>
@@ -380,7 +380,7 @@ export function ForgotPasswordPage() {
           </div>
           <Link
             to="/login"
-            className="block w-full rounded-lg bg-white py-2.5 text-center text-sm font-semibold text-[#060911]"
+            className="btn-executive block w-full rounded-lg py-2.5 text-center text-sm font-semibold"
           >
             Return to Sign In
           </Link>

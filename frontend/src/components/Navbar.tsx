@@ -7,15 +7,20 @@ import {
   LayoutDashboard,
   LogOut,
   Settings,
-  Video,
 } from "lucide-react";
 import { TRANSLATIONS, type UiLanguage } from "../i18n/translations";
 import { useAuthStore } from "../stores/authStore";
-import { useUiStore } from "../stores/uiStore";
+import { type StudioTheme, useUiStore } from "../stores/uiStore";
+
+const THEME_OPTIONS: Array<{ id: StudioTheme; label: string; swatch: string }> = [
+  { id: "navy-gold", label: "Navy & Gold (Theme 4)", swatch: "#D4AF37" },
+  { id: "carbon-amber", label: "Carbon & Amber (Theme 6)", swatch: "#F59E0B" },
+  { id: "espresso-copper", label: "Espresso & Copper (Theme 10)", swatch: "#D97706" },
+];
 
 export function Navbar() {
   const { isAuthenticated, user, logout } = useAuthStore();
-  const { language, setLanguage } = useUiStore();
+  const { language, theme, setLanguage, setTheme } = useUiStore();
   const t = TRANSLATIONS[language];
   const navigate = useNavigate();
 
@@ -25,54 +30,87 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-blue-400/15 bg-[#070B1A]/85 backdrop-blur-xl">
+    <header
+      className="sticky top-0 z-50 border-b backdrop-blur-xl"
+      style={{
+        backgroundColor: "color-mix(in srgb, var(--bg-canvas) 88%, transparent)",
+        borderColor: "var(--border-muted)",
+      }}
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-3 group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-cyan-400 text-white shadow-md shadow-blue-500/30 transition-transform group-hover:scale-105">
-            <Video className="h-4.5 w-4.5" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg btn-executive font-display text-sm font-extrabold tracking-tight">
+            IX
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="font-display text-base font-extrabold tracking-tight text-white">
-              InterviewX{" "}
-              <span className="bg-gradient-to-r from-cyan-300 to-blue-400 bg-clip-text text-transparent">
-                AI
-              </span>
+            <span className="font-display text-base font-bold tracking-tight text-white">
+              InterviewX <span className="accent-text">AI</span>
             </span>
           </div>
         </Link>
 
         {!isAuthenticated && (
-          <nav className="hidden md:flex items-center gap-7 text-[13px] font-medium text-slate-300">
-            <a href="/#how-it-works" className="hover:text-cyan-300 transition-colors whitespace-nowrap">
+          <nav className="hidden lg:flex items-center gap-7 text-[13px] font-medium text-slate-300">
+            <a href="/#how-it-works" className="hover:text-white transition-colors whitespace-nowrap">
               {t.navHowItWorks}
             </a>
-            <a href="/#features" className="hover:text-cyan-300 transition-colors whitespace-nowrap">
+            <a href="/#features" className="hover:text-white transition-colors whitespace-nowrap">
               {t.navFeatures}
             </a>
-            <a href="/#interviewers" className="hover:text-cyan-300 transition-colors whitespace-nowrap">
+            <a href="/#interviewers" className="hover:text-white transition-colors whitespace-nowrap">
               {t.navInterviewers}
             </a>
-            <a href="/#pricing" className="hover:text-cyan-300 transition-colors whitespace-nowrap">
+            <a href="/#pricing" className="hover:text-white transition-colors whitespace-nowrap">
               {t.navPricing}
             </a>
-            <a href="/#faq" className="hover:text-cyan-300 transition-colors whitespace-nowrap">
+            <a href="/#faq" className="hover:text-white transition-colors whitespace-nowrap">
               {t.navFaq}
             </a>
           </nav>
         )}
 
         <div className="flex items-center gap-2.5 whitespace-nowrap">
-          <div className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-blue-400/20 bg-blue-500/10 px-2.5 py-1.5 text-xs text-cyan-200">
-            <Globe className="h-3.5 w-3.5 text-cyan-400" />
+          {/* Interactive Theme Switcher (Themes 4, 6, 10) */}
+          <div
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5"
+            style={{
+              backgroundColor: "var(--bg-elevated)",
+              border: "1px solid var(--border-muted)",
+            }}
+            title="Switch Executive Theme"
+          >
+            {THEME_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                aria-label={opt.label}
+                title={opt.label}
+                onClick={() => setTheme(opt.id)}
+                className={`h-4 w-4 rounded-full transition-transform ${
+                  theme === opt.id ? "scale-110 ring-2 ring-white/80" : "opacity-60 hover:opacity-100"
+                }`}
+                style={{ backgroundColor: opt.swatch }}
+              />
+            ))}
+          </div>
+
+          <div
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-slate-200"
+            style={{
+              backgroundColor: "var(--bg-elevated)",
+              border: "1px solid var(--border-muted)",
+            }}
+          >
+            <Globe className="h-3.5 w-3.5 accent-text" />
             <select
               aria-label="UI Language"
               value={language}
               onChange={(e) => setLanguage(e.target.value as UiLanguage)}
               className="bg-transparent text-xs text-slate-100 focus:outline-none cursor-pointer"
             >
-              <option value="English" className="bg-[#0B1228]">English</option>
-              <option value="Tamil" className="bg-[#0B1228]">தமிழ்</option>
-              <option value="Hindi" className="bg-[#0B1228]">हिन्दी</option>
+              <option value="English" className="bg-[#121214]">English</option>
+              <option value="Tamil" className="bg-[#121214]">தமிழ்</option>
+              <option value="Hindi" className="bg-[#121214]">हिन्दी</option>
             </select>
           </div>
 
@@ -80,23 +118,23 @@ export function Navbar() {
             <>
               <Link
                 to="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/30 bg-blue-500/15 px-3 py-1.5 text-[13px] font-medium text-blue-200 hover:bg-blue-500/25 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg accent-pill px-3 py-1.5 text-[13px] font-semibold hover:brightness-110 transition-all"
               >
-                <LayoutDashboard className="h-3.5 w-3.5 text-cyan-300" />
+                <LayoutDashboard className="h-3.5 w-3.5" />
                 {t.dashboard}
               </Link>
               <Link
                 to="/analytics"
-                className="hidden md:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-slate-300 hover:text-cyan-300 hover:bg-white/[0.05] transition-colors"
+                className="hidden md:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-slate-300 hover:text-white hover:bg-white/[0.05] transition-colors"
               >
-                <BarChart3 className="h-3.5 w-3.5 text-indigo-400" />
+                <BarChart3 className="h-3.5 w-3.5 accent-text" />
                 {t.analytics}
               </Link>
               <Link
                 to="/coach"
-                className="hidden md:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-slate-300 hover:text-cyan-300 hover:bg-white/[0.05] transition-colors"
+                className="hidden md:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-slate-300 hover:text-white hover:bg-white/[0.05] transition-colors"
               >
-                <Compass className="h-3.5 w-3.5 text-violet-400" />
+                <Compass className="h-3.5 w-3.5 accent-text" />
                 {t.coach}
               </Link>
               <Link
@@ -108,10 +146,10 @@ export function Navbar() {
               </Link>
               <Link
                 to="/settings"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-xs text-slate-200 hover:border-blue-400/40 transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-xs text-slate-200 hover:border-white/25 transition-colors"
                 title="Profile & Settings"
               >
-                <Settings className="h-3.5 w-3.5 text-cyan-400" />
+                <Settings className="h-3.5 w-3.5 accent-text" />
                 <span className="max-w-[100px] truncate">{user?.full_name ?? "Account"}</span>
               </Link>
               <button
@@ -126,13 +164,13 @@ export function Navbar() {
             <>
               <Link
                 to="/login"
-                className="rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-slate-200 hover:text-cyan-300 transition-colors"
+                className="rounded-lg px-3.5 py-1.5 text-[13px] font-medium text-slate-200 hover:text-white transition-colors"
               >
                 {t.signIn}
               </Link>
               <Link
                 to="/register"
-                className="inline-flex items-center gap-1.5 rounded-lg btn-vibrant px-4 py-2 text-[13px]"
+                className="inline-flex items-center gap-1.5 rounded-lg btn-executive px-4 py-2 text-[13px]"
               >
                 {t.ctaStart}
               </Link>

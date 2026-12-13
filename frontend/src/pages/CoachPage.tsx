@@ -44,22 +44,22 @@ export function CoachPage() {
   const plan = data?.plan;
 
   return (
-    <div className="min-h-screen bg-navy-950 text-slate-100">
+    <div className="min-h-screen bg-canvas text-[#FAF8F5]">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-        <div className="glass-card p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="studio-surface-accent rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
+            <p className="font-mono text-xs font-semibold uppercase tracking-widest accent-text">
               Personal AI Career Coach
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-white">
+            <h1 className="mt-1 font-display text-2xl font-bold text-[#FAF8F5]">
               Learning Roadmap &amp; Skill Gap Coaching
             </h1>
           </div>
           <button
             onClick={() => generateMutation.mutate()}
             disabled={generateMutation.isPending}
-            className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-400 disabled:opacity-60"
+            className="btn-executive inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm disabled:opacity-60"
           >
             <Sparkles className="h-4 w-4" />
             {generateMutation.isPending ? "Generating Plan..." : "Generate Personalized Roadmap"}
@@ -77,14 +77,14 @@ export function CoachPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <div className="lg:col-span-7 space-y-6">
               <div className="glass-card p-6">
-                <h2 className="text-base font-semibold text-white flex items-center gap-2 mb-4">
-                  <CalendarCheck className="h-4 w-4 text-brand-400" />
+                <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2 mb-4">
+                  <CalendarCheck className="h-4 w-4 accent-text" />
                   Daily Preparation Tasks ({plan.target_role})
                 </h2>
                 <div className="space-y-3">
                   {plan.daily_tasks.map((t, i) => (
-                    <div key={i} className="rounded-xl border border-slate-800 bg-navy-900/70 p-4 text-xs">
-                      <span className="font-semibold text-brand-300">{t.day} • {t.focus}</span>
+                    <div key={i} className="rounded-xl border border-white/[0.08] bg-inset p-4 text-xs">
+                      <span className="font-semibold accent-text">{t.day} • {t.focus}</span>
                       <p className="mt-1 text-slate-200">{t.task}</p>
                     </div>
                   ))}
@@ -92,13 +92,13 @@ export function CoachPage() {
               </div>
 
               <div className="glass-card p-6">
-                <h2 className="text-base font-semibold text-white flex items-center gap-2 mb-4">
-                  <Compass className="h-4 w-4 text-brand-400" />
+                <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2 mb-4">
+                  <Compass className="h-4 w-4 accent-text" />
                   Weekly Progress Milestones
                 </h2>
                 <div className="space-y-3">
                   {plan.weekly_roadmap.map((w, i) => (
-                    <div key={i} className="rounded-xl border border-slate-800 bg-navy-900/70 p-4 text-xs">
+                    <div key={i} className="rounded-xl border border-white/[0.08] bg-inset p-4 text-xs">
                       <span className="font-semibold text-emerald-300">{w.week}: {w.milestone}</span>
                       <p className="mt-1 text-slate-300">{w.practice_goal}</p>
                     </div>
@@ -109,7 +109,7 @@ export function CoachPage() {
 
             <div className="lg:col-span-5 space-y-6">
               <div className="glass-card p-6">
-                <h2 className="text-base font-semibold text-white mb-3">Weak Topics to Prioritize</h2>
+                <h2 className="text-base font-semibold text-[#FAF8F5] mb-3">Weak Topics to Prioritize</h2>
                 <div className="flex flex-wrap gap-2">
                   {plan.weak_topics.map((t) => (
                     <span
@@ -123,7 +123,7 @@ export function CoachPage() {
               </div>
 
               <div className="glass-card p-6">
-                <h2 className="text-base font-semibold text-white mb-3">Resume Improvement Tips</h2>
+                <h2 className="text-base font-semibold text-[#FAF8F5] mb-3">Resume Improvement Tips</h2>
                 <ul className="space-y-2 text-xs text-slate-300">
                   {plan.resume_tips.map((tip) => (
                     <li key={tip} className="flex items-start gap-2">
@@ -135,12 +135,12 @@ export function CoachPage() {
               </div>
 
               <div className="glass-card p-6">
-                <h2 className="text-base font-semibold text-white mb-3">Recommended Roles</h2>
+                <h2 className="text-base font-semibold text-[#FAF8F5] mb-3">Recommended Roles</h2>
                 <div className="flex flex-wrap gap-2">
                   {plan.recommended_roles.map((r) => (
                     <span
                       key={r}
-                      className="rounded-lg border border-brand-500/30 bg-brand-500/10 px-2.5 py-1 text-xs text-brand-300"
+                      className="accent-pill rounded-lg px-2.5 py-1 text-xs font-medium"
                     >
                       {r}
                     </span>

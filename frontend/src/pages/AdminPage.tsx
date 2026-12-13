@@ -75,12 +75,12 @@ export function AdminPage() {
 
   if (user?.role !== "admin") {
     return (
-      <div className="min-h-screen bg-navy-950 text-slate-100">
+      <div className="min-h-screen bg-canvas text-[#FAF8F5]">
         <Navbar />
         <main className="mx-auto max-w-2xl px-4 py-16 text-center">
           <div className="glass-card p-8 space-y-3">
-            <Shield className="h-8 w-8 text-amber-400 mx-auto" />
-            <h1 className="text-xl font-bold text-white">Administrator Access Required</h1>
+            <Shield className="h-8 w-8 accent-text mx-auto" />
+            <h1 className="text-xl font-bold text-[#FAF8F5]">Administrator Access Required</h1>
             <p className="text-sm text-slate-400">
               Your account is signed in with the <strong>{user?.role}</strong> role. Administrator
               privileges are required to view system monitoring and subscription controls.
@@ -92,17 +92,19 @@ export function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-navy-950 text-slate-100">
+    <div className="min-h-screen bg-canvas text-[#FAF8F5]">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-        <div className="glass-card p-6 flex items-center justify-between">
+        <div className="studio-surface-accent rounded-2xl p-6 flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
+            <p className="font-mono text-xs font-semibold uppercase tracking-widest accent-text">
               Privacy-Preserving Console
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-white">Admin &amp; System Health</h1>
+            <h1 className="mt-1 font-display text-2xl font-bold text-[#FAF8F5]">
+              Admin &amp; System Health
+            </h1>
           </div>
-          <Server className="h-6 w-6 text-brand-400" />
+          <Server className="h-6 w-6 accent-text" />
         </div>
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
@@ -115,19 +117,19 @@ export function AdminPage() {
           ].map(([label, val]) => (
             <div key={String(label)} className="glass-card p-5">
               <span className="text-xs text-slate-400">{label}</span>
-              <p className="mt-2 font-mono text-2xl font-bold text-white">{val}</p>
+              <p className="mt-2 font-mono text-2xl font-bold text-[#FAF8F5]">{val}</p>
             </div>
           ))}
         </div>
 
         <div className="glass-card p-6">
-          <h2 className="text-base font-semibold text-white flex items-center gap-2 mb-4">
-            <Users className="h-4 w-4 text-brand-400" />
+          <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2 mb-4">
+            <Users className="h-4 w-4 accent-text" />
             User &amp; Subscription Management
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800 text-slate-400">
+              <thead className="border-b border-white/[0.08] text-slate-400">
                 <tr>
                   <th className="py-2 pr-4">Name</th>
                   <th className="py-2 pr-4">Email</th>
@@ -135,10 +137,10 @@ export function AdminPage() {
                   <th className="py-2 pr-4">Subscription Tier</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-white/[0.06]">
                 {users.map((u) => (
                   <tr key={u.id}>
-                    <td className="py-3 pr-4 font-medium text-white">{u.full_name}</td>
+                    <td className="py-3 pr-4 font-medium text-[#FAF8F5]">{u.full_name}</td>
                     <td className="py-3 pr-4 text-slate-300">{u.email}</td>
                     <td className="py-3 pr-4 uppercase text-slate-400">{u.role}</td>
                     <td className="py-3 pr-4">
@@ -147,7 +149,7 @@ export function AdminPage() {
                         onChange={(e) =>
                           tierMutation.mutate({ id: u.id, subscription_tier: e.target.value })
                         }
-                        className="rounded-lg border border-slate-700 bg-navy-900 px-2.5 py-1 text-xs text-white"
+                        className="rounded-lg border border-white/[0.12] bg-inset px-2.5 py-1 text-xs text-[#FAF8F5]"
                       >
                         <option value="free">Free</option>
                         <option value="pro">Pro</option>

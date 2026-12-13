@@ -42,20 +42,22 @@ export function AnalyticsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-navy-950 text-slate-100">
+    <div className="min-h-screen bg-canvas text-[#FAF8F5]">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-        <div className="glass-card p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="studio-surface-accent rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
+            <p className="font-mono text-xs font-semibold uppercase tracking-widest accent-text">
               Performance Intelligence
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-white">Analytics &amp; PDF Reports</h1>
+            <h1 className="mt-1 font-display text-2xl font-bold text-[#FAF8F5]">
+              Analytics &amp; PDF Reports
+            </h1>
           </div>
           <div className="flex items-center gap-6 text-sm">
             <div>
               <span className="text-xs text-slate-400 block">Total Sessions</span>
-              <span className="font-mono text-lg font-bold text-white">
+              <span className="font-mono text-lg font-bold text-[#FAF8F5]">
                 {isLoading ? "—" : data?.total_sessions ?? 0}
               </span>
             </div>
@@ -70,8 +72,8 @@ export function AnalyticsPage() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="lg:col-span-8 glass-card p-6">
-            <h2 className="text-base font-semibold text-white flex items-center gap-2 mb-4">
-              <TrendingUp className="h-4 w-4 text-brand-400" />
+            <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2 mb-4">
+              <TrendingUp className="h-4 w-4 accent-text" />
               Completed Interviews &amp; Downloadable Scorecards
             </h2>
             {data?.timeline && data.timeline.length > 0 ? (
@@ -79,10 +81,10 @@ export function AnalyticsPage() {
                 {data.timeline.map((row) => (
                   <div
                     key={row.session_id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-navy-900/70 p-4"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-inset p-4"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-white">{row.title}</p>
+                      <p className="text-sm font-semibold text-[#FAF8F5]">{row.title}</p>
                       <p className="text-xs text-slate-400 capitalize">
                         {row.date} • {row.mode.replace("_", " ")}
                       </p>
@@ -95,15 +97,15 @@ export function AnalyticsPage() {
                       </span>
                       <Link
                         to={`/replay/${row.session_id}`}
-                        className="rounded-lg border border-slate-700 bg-navy-850 px-3 py-1.5 font-medium text-slate-200 hover:bg-navy-800"
+                        className="rounded-lg border border-white/[0.12] bg-black/30 px-3 py-1.5 font-medium text-slate-200 hover:border-amber-400/40"
                       >
                         Replay
                       </Link>
                       <button
                         onClick={() => downloadPdf(row.session_id)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-navy-850 px-3 py-1.5 font-medium text-slate-200 hover:bg-navy-800"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-black/30 px-3 py-1.5 font-medium text-slate-200 hover:border-amber-400/40"
                       >
-                        <Download className="h-3.5 w-3.5 text-brand-400" />
+                        <Download className="h-3.5 w-3.5 accent-text" />
                         PDF
                       </button>
                     </div>
@@ -111,7 +113,7 @@ export function AnalyticsPage() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-slate-800 p-8 text-center text-sm text-slate-400">
+              <div className="rounded-xl border border-dashed border-white/[0.1] bg-inset/60 p-8 text-center text-sm text-slate-400">
                 Complete an interview session to view analytics trends and download PDF reports.
               </div>
             )}
@@ -119,15 +121,15 @@ export function AnalyticsPage() {
 
           <div className="lg:col-span-4 space-y-6">
             <div className="glass-card p-6">
-              <h2 className="text-base font-semibold text-white flex items-center gap-2 mb-3">
-                <Layers className="h-4 w-4 text-brand-400" />
+              <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2 mb-3">
+                <Layers className="h-4 w-4 accent-text" />
                 Modes &amp; Difficulty
               </h2>
               <div className="space-y-2 text-xs">
                 {data?.mode_breakdown.map((m) => (
                   <div key={m.mode} className="flex justify-between text-slate-300 capitalize">
                     <span>{m.mode.replace("_", " ")}</span>
-                    <span className="font-mono text-white">{m.count}</span>
+                    <span className="font-mono text-[#FAF8F5]">{m.count}</span>
                   </div>
                 ))}
                 {data?.difficulty_breakdown.map((d) => (
@@ -140,8 +142,8 @@ export function AnalyticsPage() {
             </div>
 
             <div className="glass-card p-6">
-              <h2 className="text-base font-semibold text-white flex items-center gap-2 mb-3">
-                <BarChart3 className="h-4 w-4 text-brand-400" />
+              <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2 mb-3">
+                <BarChart3 className="h-4 w-4 accent-text" />
                 Recurring Weak Topics
               </h2>
               {data?.top_weak_topics && data.top_weak_topics.length > 0 ? (
@@ -149,7 +151,7 @@ export function AnalyticsPage() {
                   {data.top_weak_topics.map((t) => (
                     <div
                       key={t.topic}
-                      className="flex items-center justify-between rounded-lg bg-navy-900 px-3 py-2 border border-slate-800"
+                      className="flex items-center justify-between rounded-lg bg-inset px-3 py-2 border border-white/[0.08]"
                     >
                       <span className="text-slate-200">{t.topic}</span>
                       <span className="font-mono text-amber-300">{t.occurrences}x</span>

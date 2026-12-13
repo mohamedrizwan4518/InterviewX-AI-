@@ -162,17 +162,17 @@ export function DashboardPage() {
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
         {/* Welcome Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 studio-surface rounded-2xl p-6 border-t-2 border-t-blue-500">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 studio-surface-accent rounded-2xl p-6">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-widest text-cyan-300">
+            <p className="font-mono text-[11px] uppercase tracking-widest accent-text">
               Candidate Command Center
             </p>
-            <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-white">
+            <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#FAF8F5]">
               Welcome back, {summary?.welcome_name ?? "Candidate"}
             </h1>
             <p className="mt-1 text-sm text-slate-300">
               Target Role:{" "}
-              <span className="text-cyan-200 font-medium">
+              <span className="accent-text font-medium">
                 {summary?.target_role || "Not configured yet"}
               </span>{" "}
               {summary?.target_company ? `• ${summary.target_company}` : ""}
@@ -182,14 +182,14 @@ export function DashboardPage() {
           <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={() => setShowJdModal(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-4 py-2.5 text-xs sm:text-sm font-medium text-indigo-100 hover:bg-indigo-500/25 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-inset px-4 py-2.5 text-xs sm:text-sm font-medium text-[#FAF8F5] hover:border-amber-400/40 transition-colors"
             >
-              <Target className="h-4 w-4 text-cyan-300" />
+              <Target className="h-4 w-4 accent-text" />
               Analyze Job Description
             </button>
             <button
               onClick={() => setShowNewModal(true)}
-              className="inline-flex items-center gap-2 rounded-xl btn-vibrant px-5 py-2.5 text-xs sm:text-sm"
+              className="inline-flex items-center gap-2 rounded-xl btn-executive px-5 py-2.5 text-xs sm:text-sm"
             >
               <Play className="h-4 w-4" />
               Start New Interview
@@ -201,8 +201,8 @@ export function DashboardPage() {
         {providers && (
           <div className="glass-card p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-2.5">
-              <Server className="h-4 w-4 text-brand-400" />
-              <span className="font-semibold text-white">Real-Time AI &amp; Avatar Status:</span>
+              <Server className="h-4 w-4 accent-text" />
+              <span className="font-semibold text-[#FAF8F5]">Real-Time AI &amp; Avatar Status:</span>
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-medium ${
                   providers.realtime_voice_ready
@@ -226,7 +226,7 @@ export function DashboardPage() {
                   : "Avatar Provider Unconfigured (set TAVUS_API_KEY / LIVEAVATAR_API_KEY / SIMLI_API_KEY)"}
               </span>
             </div>
-            <Link to="/settings" className="text-brand-400 hover:underline font-medium">
+            <Link to="/settings" className="accent-text hover:underline font-medium">
               Configure Preferences
             </Link>
           </div>
@@ -240,8 +240,8 @@ export function DashboardPage() {
               value: isLoading ? "—" : String(summary?.total_interviews ?? 0),
               sub: `${summary?.completed_interviews ?? 0} completed`,
               icon: Briefcase,
-              border: "border-t-2 border-t-blue-500",
-              iconColor: "text-blue-400",
+              border: "border-t-2 border-t-amber-400/80",
+              iconColor: "accent-text",
             },
             {
               label: "Average Score",
@@ -256,16 +256,16 @@ export function DashboardPage() {
               value: isLoading ? "—" : `${summary?.technical_performance ?? 0}/100`,
               sub: "Architecture, DSA & stack depth",
               icon: TrendingUp,
-              border: "border-t-2 border-t-violet-400",
-              iconColor: "text-violet-400",
+              border: "border-t-2 border-t-amber-500/70",
+              iconColor: "text-amber-300",
             },
             {
               label: "Communication Clarity",
               value: isLoading ? "—" : `${summary?.communication_performance ?? 0}/100`,
               sub: "Structure, relevance & pacing",
               icon: UserCheck,
-              border: "border-t-2 border-t-cyan-400",
-              iconColor: "text-cyan-400",
+              border: "border-t-2 border-t-stone-400/60",
+              iconColor: "text-stone-200",
             },
           ].map((kpi) => (
             <motion.div
@@ -277,7 +277,7 @@ export function DashboardPage() {
                 <span className="text-xs font-medium text-slate-300">{kpi.label}</span>
                 <kpi.icon className={`h-4 w-4 ${kpi.iconColor}`} />
               </div>
-              <p className="mt-3 text-2xl font-bold text-white font-mono">{kpi.value}</p>
+              <p className="mt-3 text-2xl font-bold text-[#FAF8F5] font-mono">{kpi.value}</p>
               <p className="mt-1 text-xs text-slate-400">{kpi.sub}</p>
             </motion.div>
           ))}
@@ -288,10 +288,10 @@ export function DashboardPage() {
           <div className="studio-surface rounded-2xl p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-widest text-cyan-300">
+                <p className="font-mono text-[11px] uppercase tracking-widest accent-text">
                   Live Photorealistic Video Roster
                 </p>
-                <h2 className="font-display text-lg font-bold text-white">
+                <h2 className="font-display text-lg font-bold text-[#FAF8F5]">
                   Choose Your AI-Generated Interviewer
                 </h2>
               </div>
@@ -305,10 +305,10 @@ export function DashboardPage() {
                 <motion.div
                   key={person.id}
                   whileHover={{ y: -4 }}
-                  className="rounded-xl border border-blue-400/20 bg-[#0B132B]/90 overflow-hidden flex flex-col justify-between group"
+                  className="rounded-xl border border-white/[0.08] bg-inset overflow-hidden flex flex-col justify-between group hover:border-amber-400/35 transition-colors"
                 >
                   <div>
-                    <div className="relative aspect-video bg-[#070B1A] overflow-hidden border-b border-blue-400/15">
+                    <div className="relative aspect-video bg-black overflow-hidden border-b border-white/[0.08]">
                       {person.preview_video_url ? (
                         <video
                           src={person.preview_video_url}
@@ -320,21 +320,21 @@ export function DashboardPage() {
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center bg-gradient-to-br from-blue-600/20 to-violet-600/20 text-xs text-cyan-200">
+                        <div className="flex h-full items-center justify-center bg-inset text-xs accent-text">
                           <Video className="h-5 w-5 mr-1.5" />
                           Live WebRTC Avatar
                         </div>
                       )}
-                      <span className="absolute top-2.5 left-2.5 rounded bg-blue-600/85 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      <span className="accent-pill absolute top-2.5 left-2.5 rounded px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm">
                         AI-Generated
                       </span>
-                      <span className="absolute top-2.5 right-2.5 rounded bg-black/60 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
+                      <span className="absolute top-2.5 right-2.5 rounded bg-black/75 border border-white/10 px-2 py-0.5 font-mono text-[10px] text-[#FAF8F5]">
                         {person.accent}
                       </span>
                     </div>
                     <div className="p-4">
-                      <h3 className="font-display text-sm font-bold text-white">{person.name}</h3>
-                      <p className="text-xs text-cyan-300">{person.role_title}</p>
+                      <h3 className="font-display text-sm font-bold text-[#FAF8F5]">{person.name}</h3>
+                      <p className="text-xs accent-text">{person.role_title}</p>
                       <p className="mt-1.5 text-[11px] text-slate-300 line-clamp-2">
                         {person.specialty}
                       </p>
@@ -347,7 +347,7 @@ export function DashboardPage() {
                         setTitle(`${person.role_title} Practice Session`);
                         setShowNewModal(true);
                       }}
-                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg btn-vibrant py-2 text-xs"
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg btn-executive py-2 text-xs"
                     >
                       <Play className="h-3.5 w-3.5" />
                       Interview with {person.name.replace(" (AI)", "")}
@@ -375,8 +375,11 @@ export function DashboardPage() {
                     <div key={`${pt.label}-${i}`} className="flex-1 flex flex-col items-center gap-2">
                       <div className="w-full flex items-end justify-center gap-1 h-32">
                         <div
-                          className="w-3 rounded-t bg-brand-500"
-                          style={{ height: `${Math.max(pt.overall, 6)}%` }}
+                          className="w-3 rounded-t"
+                          style={{
+                            height: `${Math.max(pt.overall, 6)}%`,
+                            backgroundColor: "var(--accent-primary)",
+                          }}
                           title={`Overall: ${pt.overall}`}
                         />
                         <div
@@ -390,8 +393,8 @@ export function DashboardPage() {
                   ))}
                 </div>
               ) : (
-                <div className="flex h-40 flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 text-center p-4">
-                  <BarChart3 className="h-6 w-6 text-slate-600 mb-2" />
+                <div className="flex h-40 flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.1] bg-inset/60 text-center p-4">
+                  <BarChart3 className="h-6 w-6 text-slate-500 mb-2" />
                   <p className="text-sm text-slate-400">
                     Complete your first AI interview to populate your progress trend graph.
                   </p>
@@ -400,16 +403,16 @@ export function DashboardPage() {
             </div>
 
             <div className="glass-card p-6">
-              <h2 className="text-base font-semibold text-white mb-4">Recent Interviews</h2>
+              <h2 className="text-base font-semibold text-[#FAF8F5] mb-4">Recent Interviews</h2>
               {summary?.recent_interviews && summary.recent_interviews.length > 0 ? (
                 <div className="space-y-3">
                   {summary.recent_interviews.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between rounded-xl border border-slate-800 bg-navy-900/70 px-4 py-3"
+                      className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-inset px-4 py-3"
                     >
                       <div>
-                        <p className="text-sm font-semibold text-white">{item.title}</p>
+                        <p className="text-sm font-semibold text-[#FAF8F5]">{item.title}</p>
                         <p className="text-xs text-slate-400 capitalize">
                           {item.interview_mode} • {item.company_name || "General"} •{" "}
                           <span className="text-slate-300">{item.status}</span>
@@ -423,7 +426,7 @@ export function DashboardPage() {
                         )}
                         <Link
                           to={item.status === "completed" ? `/replay/${item.id}` : `/interview/${item.id}`}
-                          className="rounded-lg border border-slate-700 bg-navy-850 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-navy-800"
+                          className="rounded-lg border border-white/[0.12] bg-black/30 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-amber-400/40"
                         >
                           {item.status === "completed" ? "Replay & Report" : "Rejoin"}
                         </Link>
@@ -442,11 +445,11 @@ export function DashboardPage() {
             {/* Resume Intelligence Card */}
             <div className="glass-card p-6">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold text-white flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-brand-400" />
+                <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2">
+                  <FileText className="h-4 w-4 accent-text" />
                   Resume Intelligence Status
                 </h2>
-                <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-brand-500/15 border border-brand-400/30 px-3 py-1.5 text-xs font-semibold text-brand-300 hover:bg-brand-500/25">
+                <label className="accent-pill cursor-pointer inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold hover:brightness-110 transition">
                   <Upload className="h-3.5 w-3.5" />
                   Upload PDF/DOCX
                   <input
@@ -478,7 +481,7 @@ export function DashboardPage() {
                       Completeness: {summary.resume_status.completeness_score}%
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-navy-950 overflow-hidden">
+                  <div className="h-2 rounded-full bg-inset overflow-hidden">
                     <div
                       className="h-full bg-emerald-500"
                       style={{ width: `${summary.resume_status.completeness_score}%` }}
@@ -488,7 +491,7 @@ export function DashboardPage() {
                     {summary.resume_status.skills.map((skill) => (
                       <span
                         key={skill}
-                        className="rounded-md bg-navy-900 border border-slate-800 px-2 py-0.5 text-[11px] text-slate-300"
+                        className="rounded-md bg-inset border border-white/[0.08] px-2 py-0.5 text-[11px] text-slate-300"
                       >
                         {skill}
                       </span>
@@ -506,10 +509,10 @@ export function DashboardPage() {
             {/* Job Matching Overview */}
             <div className="glass-card p-6">
               <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold text-white">Job Matching Overview</h2>
+                <h2 className="text-base font-semibold text-[#FAF8F5]">Job Matching Overview</h2>
                 <button
                   onClick={() => setShowJdModal(true)}
-                  className="text-xs text-brand-400 hover:underline flex items-center gap-1"
+                  className="text-xs accent-text hover:underline flex items-center gap-1"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Add JD
@@ -518,10 +521,10 @@ export function DashboardPage() {
               {summary?.job_match_overview ? (
                 <div className="mt-4 space-y-3">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium text-white">
+                    <span className="font-medium text-[#FAF8F5]">
                       {summary.job_match_overview.title}
                     </span>
-                    <span className="font-mono font-bold text-brand-400">
+                    <span className="font-mono font-bold accent-text">
                       {summary.job_match_overview.match_score}% Match
                     </span>
                   </div>
@@ -552,21 +555,21 @@ export function DashboardPage() {
             {/* Weak Skills & Recommended Preparation */}
             <div className="glass-card p-6 space-y-4">
               <div>
-                <h2 className="text-base font-semibold text-white flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-brand-400" />
+                <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 accent-text" />
                   Recommended Preparation
                 </h2>
                 <ul className="mt-3 space-y-2 text-xs text-slate-300">
                   {summary?.recommended_preparation.map((item) => (
                     <li key={item} className="flex items-start gap-2">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-brand-400 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="h-3.5 w-3.5 accent-text shrink-0 mt-0.5" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
               {summary?.weak_skill_areas && summary.weak_skill_areas.length > 0 && (
-                <div className="pt-3 border-t border-slate-800">
+                <div className="pt-3 border-t border-white/[0.08]">
                   <p className="text-xs font-medium text-slate-400 mb-2">Focus Skill Areas</p>
                   <div className="flex flex-wrap gap-1.5">
                     {summary.weak_skill_areas.map((w) => (
@@ -584,8 +587,8 @@ export function DashboardPage() {
 
             {/* Upcoming Sessions */}
             <div className="glass-card p-6">
-              <h2 className="text-base font-semibold text-white flex items-center gap-2 mb-3">
-                <Clock className="h-4 w-4 text-brand-400" />
+              <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2 mb-3">
+                <Clock className="h-4 w-4 accent-text" />
                 Active &amp; Upcoming Sessions
               </h2>
               {summary?.upcoming_sessions && summary.upcoming_sessions.length > 0 ? (
@@ -594,10 +597,10 @@ export function DashboardPage() {
                     <Link
                       key={u.id}
                       to={`/interview/${u.id}`}
-                      className="flex items-center justify-between rounded-lg border border-slate-800 bg-navy-900 px-3 py-2 text-xs hover:border-brand-500/40"
+                      className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-inset px-3 py-2 text-xs hover:border-amber-400/40"
                     >
-                      <span className="font-medium text-white truncate">{u.title}</span>
-                      <span className="text-brand-400 font-semibold">Enter Room →</span>
+                      <span className="font-medium text-[#FAF8F5] truncate">{u.title}</span>
+                      <span className="accent-text font-semibold">Enter Room →</span>
                     </Link>
                   ))}
                 </div>
@@ -611,10 +614,10 @@ export function DashboardPage() {
 
       {/* Start New Interview Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
           <div className="w-full max-w-2xl glass-card p-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-              <h2 className="text-lg font-bold text-white">Configure Corporate AI Interview</h2>
+            <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+              <h2 className="text-lg font-bold text-[#FAF8F5]">Configure Corporate AI Interview</h2>
               <button onClick={() => setShowNewModal(false)} className="text-slate-400 hover:text-white">
                 <X className="h-5 w-5" />
               </button>
@@ -628,7 +631,7 @@ export function DashboardPage() {
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-sm text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
                 />
               </div>
 
@@ -639,7 +642,7 @@ export function DashboardPage() {
                 <select
                   value={interviewMode}
                   onChange={(e) => setInterviewMode(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-sm text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
                 >
                   <option value="hr">HR Interview</option>
                   <option value="technical">Technical Interview</option>
@@ -662,7 +665,7 @@ export function DashboardPage() {
                 <select
                   value={interviewerSlug}
                   onChange={(e) => setInterviewerSlug(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-sm text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
                 >
                   {interviewers.map((i) => (
                     <option key={i.slug} value={i.slug}>
@@ -679,7 +682,7 @@ export function DashboardPage() {
                 <select
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-sm text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
                 >
                   <option value="">General Corporate</option>
                   {companies.map((c) => (
@@ -695,7 +698,7 @@ export function DashboardPage() {
                 <input
                   value={targetRole}
                   onChange={(e) => setTargetRole(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-sm text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
                 />
               </div>
 
@@ -704,7 +707,7 @@ export function DashboardPage() {
                 <select
                   value={difficulty}
                   onChange={(e) => setDifficulty(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-sm text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
                 >
                   <option value="beginner">Beginner</option>
                   <option value="intermediate">Intermediate</option>
@@ -719,7 +722,7 @@ export function DashboardPage() {
                 <select
                   value={personality}
                   onChange={(e) => setPersonality(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-sm text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
                 >
                   <option value="friendly">Friendly</option>
                   <option value="professional">Professional</option>
@@ -733,7 +736,7 @@ export function DashboardPage() {
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
-                  className="w-full rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-sm text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
                 >
                   <option value="English">English</option>
                   <option value="Tamil">Tamil</option>
@@ -748,7 +751,7 @@ export function DashboardPage() {
                 <select
                   value={durationMinutes}
                   onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                  className="w-full rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-sm text-white"
+                  className="w-full rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-sm text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
                 >
                   <option value={15}>15 minutes</option>
                   <option value={30}>30 minutes</option>
@@ -763,7 +766,7 @@ export function DashboardPage() {
                     type="checkbox"
                     checked={isPanelMode}
                     onChange={(e) => setIsPanelMode(e.target.checked)}
-                    className="rounded border-slate-700 bg-navy-900 text-brand-500"
+                    className="rounded border-white/[0.12] bg-inset accent-amber-500"
                   />
                   Enable Multi-Agent Panel Tiles (HR Manager + Technical Lead + Hiring Manager)
                 </label>
@@ -772,24 +775,24 @@ export function DashboardPage() {
                     type="checkbox"
                     checked={recordingConsent}
                     onChange={(e) => setRecordingConsent(e.target.checked)}
-                    className="rounded border-slate-700 bg-navy-900 text-brand-500"
+                    className="rounded border-white/[0.12] bg-inset accent-amber-500"
                   />
                   I explicitly consent to optional session recording for post-interview replay.
                 </label>
               </div>
             </div>
 
-            <div className="mt-6 flex justify-end gap-3 border-t border-slate-800 pt-4">
+            <div className="mt-6 flex justify-end gap-3 border-t border-white/[0.08] pt-4">
               <button
                 onClick={() => setShowNewModal(false)}
-                className="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-300 hover:bg-navy-900"
+                className="rounded-xl border border-white/[0.12] px-4 py-2 text-sm text-slate-300 hover:bg-white/[0.04]"
               >
                 Cancel
               </button>
               <button
                 onClick={() => createInterviewMutation.mutate()}
                 disabled={createInterviewMutation.isPending}
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-400"
+                className="btn-executive inline-flex items-center gap-2 rounded-xl px-5 py-2 text-sm"
               >
                 <Play className="h-4 w-4" />
                 {createInterviewMutation.isPending ? "Launching..." : "Enter Interview Room"}
@@ -801,10 +804,10 @@ export function DashboardPage() {
 
       {/* JD Analysis Modal */}
       {showJdModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
           <div className="w-full max-w-lg glass-card p-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h2 className="text-lg font-bold text-white">Job Description Intelligence</h2>
+            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
+              <h2 className="text-lg font-bold text-[#FAF8F5]">Job Description Intelligence</h2>
               <button onClick={() => setShowJdModal(false)} className="text-slate-400 hover:text-white">
                 <X className="h-5 w-5" />
               </button>
@@ -814,33 +817,33 @@ export function DashboardPage() {
                 value={jdTitle}
                 onChange={(e) => setJdTitle(e.target.value)}
                 placeholder="Job Title (e.g., Backend AI Engineer)"
-                className="w-full rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-sm text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
               />
               <input
                 value={jdCompany}
                 onChange={(e) => setJdCompany(e.target.value)}
                 placeholder="Company Name (Optional)"
-                className="w-full rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-sm text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
               />
               <textarea
                 rows={6}
                 value={jdText}
                 onChange={(e) => setJdText(e.target.value)}
                 placeholder="Paste job description responsibilities and required skills..."
-                className="w-full rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-sm text-white"
+                className="w-full rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-sm text-[#FAF8F5] focus:border-amber-400/50 focus:outline-none"
               />
             </div>
             <div className="mt-5 flex justify-end gap-3">
               <button
                 onClick={() => setShowJdModal(false)}
-                className="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-300"
+                className="rounded-xl border border-white/[0.12] px-4 py-2 text-sm text-slate-300"
               >
                 Cancel
               </button>
               <button
                 onClick={() => createJdMutation.mutate()}
                 disabled={createJdMutation.isPending || jdText.length < 20 || !jdTitle}
-                className="rounded-xl bg-brand-500 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-400 disabled:opacity-50"
+                className="btn-executive rounded-xl px-4 py-2 text-sm disabled:opacity-50"
               >
                 {createJdMutation.isPending ? "Analyzing..." : "Analyze & Match"}
               </button>

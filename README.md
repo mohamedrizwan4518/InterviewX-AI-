@@ -1,28 +1,28 @@
 <div align="center">
 
 <!-- Animated Header -->
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:050811,35:0D1526,70:2563EB,100:06B6D4&height=220&section=header&text=INTERVIEWX%20AI&fontSize=68&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=Face%20the%20Interview.%20Master%20the%20Experience.%20Get%20Hired.&descAlignY=62&descSize=17" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0B132B,45:1F1F24,80:D4AF37,100:F59E0B&height=220&section=header&text=INTERVIEWX%20AI&fontSize=68&fontColor=FAF8F5&animation=fadeIn&fontAlignY=38&desc=Face%20the%20Interview.%20Master%20the%20Experience.%20Get%20Hired.&descAlignY=62&descSize=17" width="100%"/>
 
 <br>
 
 <!-- Typing Animation -->
 <a href="https://github.com/mohamedrizwan4518/InterviewX-AI-">
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=21&duration=3000&pause=1000&color=38BDF8&center=true&vCenter=true&width=780&lines=Photorealistic+Real-Time+AI+Interviewers;Microsoft+Teams+%26+Google+Meet+Video+Room;Resume+Intelligence+%26+Adaptive+Cross-Questioning;Isolated+Monaco+Coding+Studio+%26+PDF+Reports" alt="Animated typing introduction"/>
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=21&duration=3000&pause=1000&color=D4AF37&center=true&vCenter=true&width=780&lines=Photorealistic+Real-Time+AI+Interviewers;Microsoft+Teams+%26+Google+Meet+Video+Room;Resume+Intelligence+%26+Adaptive+Cross-Questioning;Isolated+Monaco+Coding+Studio+%26+PDF+Reports" alt="Animated typing introduction"/>
 </a>
 
 <br><br>
 
 <!-- Project Badges -->
-<img src="https://img.shields.io/badge/Domain-Generative%20%26%20Agentic%20AI-2563EB?style=for-the-badge&logo=probot&logoColor=white"/>
-<img src="https://img.shields.io/badge/Frontend-React%2018%20%2B%20TypeScript-0EA5E9?style=for-the-badge&logo=react&logoColor=white"/>
+<img src="https://img.shields.io/badge/Domain-Generative%20%26%20Agentic%20AI-D4AF37?style=for-the-badge&logo=probot&logoColor=0B132B"/>
+<img src="https://img.shields.io/badge/Frontend-React%2018%20%2B%20TypeScript-F59E0B?style=for-the-badge&logo=react&logoColor=121214"/>
 <img src="https://img.shields.io/badge/Backend-FastAPI%20%2B%20WebSockets-009688?style=for-the-badge&logo=fastapi&logoColor=white"/>
-<img src="https://img.shields.io/badge/Avatars-Tavus%20%7C%20LiveAvatar%20%7C%20Simli-7C3AED?style=for-the-badge&logo=webrtc&logoColor=white"/>
+<img src="https://img.shields.io/badge/Avatars-Tavus%20%7C%20LiveAvatar%20%7C%20Simli-D97706?style=for-the-badge&logo=webrtc&logoColor=white"/>
 
 <br>
 
-<img src="https://img.shields.io/badge/Project-InterviewX%20AI-090E1A?style=flat-square"/>
+<img src="https://img.shields.io/badge/Project-InterviewX%20AI-0B132B?style=flat-square"/>
 <img src="https://img.shields.io/badge/LLMs-Gemini%203.5%20%7C%20OpenAI-10B981?style=flat-square"/>
-<img src="https://img.shields.io/badge/Database-PostgreSQL%20%7C%20SQLite%20%7C%20Qdrant%20%7C%20Redis-336791?style=flat-square"/>
+<img src="https://img.shields.io/badge/Database-PostgreSQL%20%7C%20SQLite%20%7C%20Qdrant%20%7C%20Redis-D4AF37?style=flat-square"/>
 <img src="https://img.shields.io/badge/Access-100%25%20Free%20Launch-00C853?style=flat-square"/>
 
 <br><br>
@@ -34,10 +34,10 @@
 <br>
 
 <a href="#-about-the-project">
-<img src="https://img.shields.io/badge/Explore%20the%20Project-38BDF8?style=for-the-badge&logo=github&logoColor=black"/>
+<img src="https://img.shields.io/badge/Explore%20the%20Project-D4AF37?style=for-the-badge&logo=github&logoColor=0B132B"/>
 </a>
 <a href="#-getting-started">
-<img src="https://img.shields.io/badge/Run%20Locally-2563EB?style=for-the-badge&logo=python&logoColor=white"/>
+<img src="https://img.shields.io/badge/Run%20Locally-F59E0B?style=for-the-badge&logo=python&logoColor=121214"/>
 </a>
 
 </div>
@@ -412,6 +412,6 @@ npm test
 
 <br><br>
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:06B6D4,35:2563EB,70:0D1526,100:050811&height=120&section=footer" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:F59E0B,30:D4AF37,65:1F1F24,100:0B132B&height=120&section=footer" width="100%"/>
 
 </div>

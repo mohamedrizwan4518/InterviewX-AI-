@@ -120,38 +120,38 @@ export function ReplayPage() {
 
   if (isLoading || !data) {
     return (
-      <div className="min-h-screen bg-navy-950 text-slate-300 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas text-slate-300 flex items-center justify-center">
         Loading interview replay...
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-navy-950 text-slate-100">
+    <div className="min-h-screen bg-canvas text-[#FAF8F5]">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
-        <div className="glass-card p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="studio-surface-accent rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate("/dashboard")}
-              className="rounded-lg border border-slate-700 bg-navy-900 p-2 text-slate-300 hover:text-white"
+              className="rounded-lg border border-white/[0.12] bg-inset p-2 text-slate-300 hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
+              <p className="font-mono text-xs font-semibold uppercase tracking-widest accent-text">
                 Interview Replay &amp; Evaluation
               </p>
-              <h1 className="text-xl font-bold text-white">{data.session.title}</h1>
+              <h1 className="font-display text-xl font-bold text-[#FAF8F5]">{data.session.title}</h1>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             <button
               onClick={downloadPdf}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-navy-900 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-navy-800"
+              className="btn-executive inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold"
             >
-              <Download className="h-4 w-4 text-brand-400" />
+              <Download className="h-4 w-4" />
               Download PDF Report
             </button>
           </div>
@@ -162,8 +162,8 @@ export function ReplayPage() {
           <div className="lg:col-span-7 space-y-6">
             <div className="glass-card p-6">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-semibold text-white flex items-center gap-2">
-                  <Film className="h-4 w-4 text-brand-400" />
+                <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2">
+                  <Film className="h-4 w-4 accent-text" />
                   Session Recording
                 </h2>
                 {data.has_recording && (
@@ -214,9 +214,9 @@ export function ReplayPage() {
                     ["Problem Solving", data.evaluation.problem_solving_score],
                     ["Project Depth", data.evaluation.project_understanding_score],
                   ].map(([k, v]) => (
-                    <div key={String(k)} className="rounded-lg bg-navy-900 border border-slate-800 p-3">
+                    <div key={String(k)} className="rounded-lg bg-inset border border-white/[0.08] p-3">
                       <span className="text-slate-400 block">{k}</span>
-                      <span className="font-mono font-bold text-white">{v}/100</span>
+                      <span className="font-mono font-bold text-[#FAF8F5]">{v}/100</span>
                     </div>
                   ))}
                 </div>
@@ -239,8 +239,8 @@ export function ReplayPage() {
 
           {/* Right: Timestamped Transcript */}
           <div className="lg:col-span-5 glass-card p-6 flex flex-col max-h-[760px]">
-            <h2 className="text-base font-semibold text-white flex items-center gap-2 mb-4">
-              <MessageSquare className="h-4 w-4 text-brand-400" />
+            <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2 mb-4">
+              <MessageSquare className="h-4 w-4 accent-text" />
               Timestamped Transcript
             </h2>
             <div className="flex-1 overflow-y-auto space-y-3 pr-1">
@@ -252,14 +252,14 @@ export function ReplayPage() {
                     key={t.id}
                     className={`rounded-xl border p-3 text-xs ${
                       t.speaker_type === "ai_interviewer"
-                        ? "bg-navy-850 border-slate-800"
-                        : "bg-charcoal-800 border-slate-700/70"
+                        ? "bg-inset border-white/[0.08]"
+                        : "bg-black/25 border-white/[0.12]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span
                         className={`font-semibold ${
-                          t.speaker_type === "ai_interviewer" ? "text-brand-300" : "text-emerald-300"
+                          t.speaker_type === "ai_interviewer" ? "accent-text" : "text-emerald-300"
                         }`}
                       >
                         {t.speaker_name}

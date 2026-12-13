@@ -2,15 +2,58 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+[data-theme="navy-gold"] {
+  --bg-canvas: #0b132b;
+  --bg-elevated: #111b36;
+  --bg-surface: #152140;
+  --bg-inset: #080e20;
+  --border-subtle: rgba(212, 175, 55, 0.22);
+  --border-muted: rgba(248, 245, 238, 0.09);
+  --accent-primary: #d4af37;
+  --accent-secondary: #f59e0b;
+  --accent-ink: #0b1120;
+  --accent-soft: rgba(212, 175, 55, 0.12);
+  --text-primary: #f8f5ee;
+  --text-secondary: #cbd5e1;
+}
+
+[data-theme="carbon-amber"] {
+  --bg-canvas: #121214;
+  --bg-elevated: #19191c;
+  --bg-surface: #1f1f24;
+  --bg-inset: #0c0c0e;
+  --border-subtle: rgba(245, 158, 11, 0.24);
+  --border-muted: rgba(250, 250, 249, 0.09);
+  --accent-primary: #f59e0b;
+  --accent-secondary: #fbbf24;
+  --accent-ink: #121214;
+  --accent-soft: rgba(245, 158, 11, 0.13);
+  --text-primary: #fafaf9;
+  --text-secondary: #d4d4d8;
+}
+
+[data-theme="espresso-copper"] {
+  --bg-canvas: #120e0c;
+  --bg-elevated: #1a1411;
+  --bg-surface: #221a16;
+  --bg-inset: #0b0807;
+  --border-subtle: rgba(217, 119, 6, 0.26);
+  --border-muted: rgba(245, 239, 230, 0.1);
+  --accent-primary: #d97706;
+  --accent-secondary: #ea580c;
+  --accent-ink: #120e0c;
+  --accent-soft: rgba(217, 119, 6, 0.14);
+  --text-primary: #f5efe6;
+  --text-secondary: #d6cfc7;
+}
+
 @layer base {
   body {
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    background-color: #070b1a;
-    background-image:
-      radial-gradient(circle at 12% 10%, rgba(59, 130, 246, 0.16), transparent 36%),
-      radial-gradient(circle at 88% 14%, rgba(139, 92, 246, 0.15), transparent 38%),
-      radial-gradient(circle at 50% 88%, rgba(6, 182, 212, 0.10), transparent 44%);
-    background-attachment: fixed;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   h1, h2, h3, .font-display {
@@ -21,24 +64,51 @@
 
 @layer utilities {
   .studio-surface {
-    background: linear-gradient(160deg, rgba(19, 30, 62, 0.78) 0%, rgba(11, 18, 38, 0.92) 100%);
-    border: 1px solid rgba(96, 165, 250, 0.18);
-    box-shadow: 0 12px 36px -14px rgba(15, 23, 42, 0.8);
+    background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-elevated) 100%);
+    border: 1px solid var(--border-muted);
+    box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.7);
+  }
+  .studio-surface-accent {
+    background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-elevated) 100%);
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.75);
   }
   .glass-panel {
-    @apply bg-[#0B1228]/85 backdrop-blur-md border border-blue-400/20;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-muted);
   }
   .glass-card {
-    @apply bg-[#0E1733]/85 backdrop-blur-md border border-blue-400/20 rounded-2xl shadow-xl shadow-indigo-950/40;
+    background: linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-elevated) 100%);
+    border: 1px solid var(--border-muted);
+    border-radius: 1rem;
+    box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.7);
   }
-  .btn-vibrant {
-    @apply bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 text-white font-semibold shadow-lg shadow-blue-600/30 hover:brightness-110 transition-all;
+  .btn-vibrant,
+  .btn-executive {
+    background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+    color: var(--accent-ink);
+    font-weight: 700;
+    box-shadow: 0 8px 24px -6px var(--accent-soft);
+    transition: transform 0.15s ease, filter 0.15s ease;
   }
-  .bg-grid-subtle {
-    background-size: 36px 36px;
-    background-image:
-      linear-gradient(to right, rgba(96, 165, 250, 0.055) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(96, 165, 250, 0.055) 1px, transparent 1px);
+  .btn-vibrant:hover,
+  .btn-executive:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+  }
+  .accent-text {
+    color: var(--accent-primary);
+  }
+  .accent-pill {
+    background-color: var(--accent-soft);
+    border: 1px solid var(--border-subtle);
+    color: var(--accent-primary);
+  }
+  .bg-canvas {
+    background-color: var(--bg-canvas);
+  }
+  .bg-inset {
+    background-color: var(--bg-inset);
   }
 }
 
@@ -47,12 +117,12 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #070b1a;
+  background: var(--bg-inset);
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e3a8a;
+  background: rgba(212, 175, 55, 0.25);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3b82f6;
+  background: rgba(212, 175, 55, 0.45);
 }

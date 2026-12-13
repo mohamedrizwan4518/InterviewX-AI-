@@ -182,16 +182,16 @@ export function BillingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-navy-950 text-slate-100">
+    <div className="min-h-screen bg-canvas text-[#FAF8F5]">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
         {/* Header */}
-        <div className="glass-card p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="studio-surface-accent rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
+            <p className="font-mono text-xs font-semibold uppercase tracking-widest accent-text">
               INR Payments &amp; Bank Settlement
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-white">
+            <h1 className="mt-1 font-display text-2xl font-bold text-[#FAF8F5]">
               Upgrade Your Plan in Indian Rupees (₹)
             </h1>
             <p className="mt-1 text-xs text-slate-400">
@@ -203,11 +203,11 @@ export function BillingPage() {
             </p>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-700 bg-navy-900 p-1 text-xs">
+          <div className="inline-flex rounded-xl border border-white/[0.12] bg-inset p-1 text-xs">
             <button
               onClick={() => setCycle("monthly")}
               className={`rounded-lg px-3.5 py-1.5 font-semibold ${
-                cycle === "monthly" ? "bg-brand-500 text-white" : "text-slate-300"
+                cycle === "monthly" ? "btn-executive" : "text-slate-300"
               }`}
             >
               Monthly
@@ -215,7 +215,7 @@ export function BillingPage() {
             <button
               onClick={() => setCycle("annual")}
               className={`rounded-lg px-3.5 py-1.5 font-semibold ${
-                cycle === "annual" ? "bg-brand-500 text-white" : "text-slate-300"
+                cycle === "annual" ? "btn-executive" : "text-slate-300"
               }`}
             >
               Annual (2 Months Free)
@@ -276,21 +276,21 @@ export function BillingPage() {
             return (
               <div
                 key={plan.tier}
-                className={`glass-card p-6 flex flex-col justify-between ${
-                  plan.tier === "premium" ? "border-brand-500/60 ring-1 ring-brand-500/20" : ""
+                className={`p-6 flex flex-col justify-between rounded-2xl ${
+                  plan.tier === "premium" ? "studio-surface-accent" : "glass-card"
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-bold text-white">{plan.name}</h2>
+                    <h2 className="text-lg font-bold text-[#FAF8F5]">{plan.name}</h2>
                     {isCurrent && (
                       <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                         Active
                       </span>
                     )}
                   </div>
-                  <p className="mt-3 flex items-baseline gap-1 text-3xl font-extrabold text-white font-mono">
-                    <IndianRupee className="h-6 w-6 text-brand-400" />
+                  <p className="mt-3 flex items-baseline gap-1 text-3xl font-extrabold text-[#FAF8F5] font-mono">
+                    <IndianRupee className="h-6 w-6 accent-text" />
                     {price.toLocaleString("en-IN")}
                     <span className="text-xs font-normal text-slate-400">
                       /{cycle === "annual" ? "year" : "month"}
@@ -299,7 +299,7 @@ export function BillingPage() {
                   <ul className="mt-5 space-y-2.5 text-xs text-slate-300">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-brand-400 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="h-3.5 w-3.5 accent-text shrink-0 mt-0.5" />
                         <span>{f}</span>
                       </li>
                     ))}
@@ -311,7 +311,7 @@ export function BillingPage() {
                     <button
                       onClick={() => handleRazorpayPay(plan.tier as "pro" | "premium")}
                       disabled={busyTier === plan.tier}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 py-2.5 text-xs font-semibold text-white hover:bg-brand-400 disabled:opacity-60"
+                      className="btn-executive flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs disabled:opacity-60"
                     >
                       <CreditCard className="h-4 w-4" />
                       {busyTier === plan.tier
@@ -321,7 +321,7 @@ export function BillingPage() {
                     {plansData?.direct_upi_configured && (
                       <button
                         onClick={() => handleDirectUpi(plan.tier as "pro" | "premium")}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-navy-900 py-2 text-xs font-medium text-slate-200 hover:bg-navy-800"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.12] bg-inset py-2 text-xs font-medium text-slate-200 hover:border-amber-400/40"
                       >
                         <Smartphone className="h-3.5 w-3.5 text-emerald-400" />
                         Pay via Direct Bank UPI ({plansData.merchant_upi_id})
@@ -365,11 +365,11 @@ export function BillingPage() {
                 value={utrInput}
                 onChange={(e) => setUtrInput(e.target.value)}
                 placeholder="Enter 12-digit UPI UTR / Transaction Reference"
-                className="flex-1 min-w-[240px] rounded-xl border border-slate-700 bg-navy-900 px-3.5 py-2 text-xs text-white"
+                className="flex-1 min-w-[240px] rounded-xl border border-white/[0.12] bg-inset px-3.5 py-2 text-xs text-[#FAF8F5]"
               />
               <button
                 type="submit"
-                className="rounded-xl bg-brand-500 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-400"
+                className="btn-executive rounded-xl px-4 py-2 text-xs"
               >
                 Submit UTR for Verification
               </button>
@@ -379,8 +379,8 @@ export function BillingPage() {
 
         {/* Payment History */}
         <div className="glass-card p-6">
-          <h2 className="text-base font-semibold text-white flex items-center gap-2 mb-4">
-            <Receipt className="h-4 w-4 text-brand-400" />
+          <h2 className="text-base font-semibold text-[#FAF8F5] flex items-center gap-2 mb-4">
+            <Receipt className="h-4 w-4 accent-text" />
             INR Payment History &amp; Receipts
           </h2>
           {history.length === 0 ? (

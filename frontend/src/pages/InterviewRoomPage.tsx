@@ -60,7 +60,7 @@ interface SpeechRecognitionInstance {
 const STATE_STYLES: Record<ConversationalState, { label: string; color: string }> = {
   idle: { label: "Idle", color: "bg-slate-700/60 text-slate-200" },
   speaking: { label: "Speaking", color: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" },
-  listening: { label: "Listening", color: "bg-brand-500/20 text-brand-300 border-brand-500/40" },
+  listening: { label: "Listening", color: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40" },
   thinking: { label: "Thinking...", color: "bg-amber-500/20 text-amber-300 border-amber-500/40" },
   interrupted: { label: "Interrupted", color: "bg-orange-500/20 text-orange-300 border-orange-500/40" },
   reconnecting: { label: "Reconnecting", color: "bg-red-500/20 text-red-300 border-red-500/40" },
@@ -450,7 +450,7 @@ export function InterviewRoomPage() {
 
   if (isLoading || !session) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-navy-950 text-slate-300">
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-slate-300">
         Loading interview room...
       </div>
     );
@@ -459,14 +459,14 @@ export function InterviewRoomPage() {
   // Post-Interview Evaluation Screen
   if (evaluationReport) {
     return (
-      <div className="min-h-screen bg-navy-950 text-slate-100 p-6">
-        <div className="mx-auto max-w-4xl glass-card p-8 space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className="min-h-screen bg-canvas text-[#FAF8F5] p-6">
+        <div className="mx-auto max-w-4xl studio-surface-accent rounded-2xl p-8 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.08] pb-5">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
+              <p className="font-mono text-xs font-semibold uppercase tracking-widest accent-text">
                 AI Performance Assessment
               </p>
-              <h1 className="mt-1 text-2xl font-bold text-white">{session.title}</h1>
+              <h1 className="mt-1 font-display text-2xl font-bold text-[#FAF8F5]">{session.title}</h1>
             </div>
             <div className="text-right">
               <span className="text-xs text-slate-400">Overall Score</span>
@@ -486,15 +486,15 @@ export function InterviewRoomPage() {
               ["Problem Solving", evaluationReport.problem_solving_score],
               ["Project Understanding", evaluationReport.project_understanding_score],
             ].map(([label, score]) => (
-              <div key={String(label)} className="rounded-xl border border-slate-800 bg-navy-900 p-4">
+              <div key={String(label)} className="rounded-xl border border-white/[0.08] bg-inset p-4">
                 <span className="text-xs text-slate-400">{label}</span>
-                <p className="mt-1 font-mono text-xl font-bold text-white">{score}/100</p>
+                <p className="mt-1 font-mono text-xl font-bold text-[#FAF8F5]">{score}/100</p>
               </div>
             ))}
           </div>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-navy-900/70 p-4">
+            <div className="rounded-xl border border-white/[0.08] bg-inset p-4">
               <h3 className="text-sm font-semibold text-emerald-400 mb-2">Strengths</h3>
               <ul className="space-y-1.5 text-xs text-slate-300">
                 {evaluationReport.strengths.map((s) => (
@@ -505,7 +505,7 @@ export function InterviewRoomPage() {
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-navy-900/70 p-4">
+            <div className="rounded-xl border border-white/[0.08] bg-inset p-4">
               <h3 className="text-sm font-semibold text-amber-400 mb-2">
                 Weaknesses &amp; Missing Concepts
               </h3>
@@ -517,23 +517,23 @@ export function InterviewRoomPage() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
+          <div className="flex justify-end gap-3 pt-4 border-t border-white/[0.08]">
             <button
               onClick={() => navigate(`/replay/${sessionId}`)}
-              className="rounded-xl border border-slate-700 bg-navy-900 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-navy-800"
+              className="rounded-xl border border-white/[0.12] bg-inset px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-amber-400/40"
             >
               Open Full Replay
             </button>
             <button
               onClick={downloadPdfReport}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-navy-900 px-4 py-2.5 text-sm font-semibold text-slate-200 hover:bg-navy-800"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-inset px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-amber-400/40"
             >
-              <Download className="h-4 w-4 text-brand-400" />
+              <Download className="h-4 w-4 accent-text" />
               Download PDF Report
             </button>
             <button
               onClick={() => navigate("/dashboard")}
-              className="rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-400"
+              className="btn-executive rounded-xl px-5 py-2.5 text-sm"
             >
               Return to Candidate Dashboard
             </button>
@@ -546,15 +546,15 @@ export function InterviewRoomPage() {
   const aiQuestions = transcripts.filter((t) => t.speaker_type === "ai_interviewer");
 
   return (
-    <div className="flex h-screen flex-col bg-navy-950 text-slate-100 overflow-hidden">
+    <div className="flex h-screen flex-col bg-canvas text-[#FAF8F5] overflow-hidden">
       {/* TOP BAR */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-charcoal-900 px-4 py-2.5 text-xs">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-inset px-4 py-2.5 text-xs">
         <div className="flex items-center gap-3">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-brand-500/20 text-brand-400">
+          <div className="accent-pill flex h-7 w-7 items-center justify-center rounded-md">
             <Video className="h-4 w-4" />
           </div>
           <div>
-            <h1 className="font-semibold text-white text-sm">{session.title}</h1>
+            <h1 className="font-semibold text-[#FAF8F5] text-sm">{session.title}</h1>
             <p className="text-[11px] text-slate-400 capitalize">
               {roundLabel || `Round ${roundNumber} • ${session.interview_mode.replace("_", " ")}`} •{" "}
               {session.difficulty} • {session.language}
@@ -565,7 +565,7 @@ export function InterviewRoomPage() {
         <div className="flex items-center gap-3">
           <button
             onClick={handleNextRound}
-            className="rounded-lg border border-slate-700 bg-navy-900 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-navy-800"
+            className="rounded-lg border border-white/[0.12] bg-black/30 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:border-amber-400/40"
           >
             Next Round →
           </button>
@@ -575,7 +575,7 @@ export function InterviewRoomPage() {
               REC (Consent Active)
             </span>
           )}
-          <span className="font-mono text-slate-200 bg-navy-900 border border-slate-800 rounded-lg px-2.5 py-1">
+          <span className="font-mono text-slate-200 bg-black/35 border border-white/[0.08] rounded-lg px-2.5 py-1">
             {formatTimer(elapsedSec)} / {session.duration_minutes}:00
           </span>
           <span
@@ -612,17 +612,17 @@ export function InterviewRoomPage() {
           {/* Main Video Stage + Optional Split Coding Studio */}
           <div className={`flex-1 min-h-0 grid gap-4 ${showCodingStudio ? "grid-cols-1 xl:grid-cols-2" : "grid-cols-1"}`}>
             {/* Photorealistic AI Interviewer Container */}
-            <div className="relative flex-1 min-h-[280px] rounded-2xl border border-slate-800 bg-navy-900 overflow-hidden flex flex-col justify-between">
+            <div className="relative flex-1 min-h-[280px] rounded-2xl border border-white/[0.08] bg-inset overflow-hidden flex flex-col justify-between">
             {/* Top Overlay Badges */}
             <div className="z-10 flex items-center justify-between p-4">
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-brand-400/40 bg-navy-950/85 backdrop-blur px-3 py-1.5 text-xs font-semibold text-brand-300">
+                <span className="accent-pill inline-flex items-center gap-1.5 rounded-lg backdrop-blur px-3 py-1.5 text-xs font-semibold">
                   <Sparkles className="h-3.5 w-3.5" />
                   AI-Generated Interviewer • {session.interviewer?.name ?? "Corporate AI"}
                 </span>
                 {session.is_panel_mode && (
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-navy-950/85 border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300">
-                    <Users className="h-3.5 w-3.5 text-brand-400" />
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-black/75 border border-white/[0.12] px-2.5 py-1.5 text-xs text-slate-200">
+                    <Users className="h-3.5 w-3.5 accent-text" />
                     Panel Mode Active
                   </span>
                 )}
@@ -646,11 +646,11 @@ export function InterviewRoomPage() {
               />
             ) : (
               <div className="z-10 mx-auto max-w-xl px-6 text-center space-y-4">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-700 bg-navy-950 text-brand-400">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.12] bg-canvas accent-text">
                   <Video className="h-7 w-7" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-white">
+                  <h2 className="text-lg font-bold text-[#FAF8F5]">
                     {session.interviewer?.name} — {session.interviewer?.role_title}
                   </h2>
                   <p className="mt-1 text-xs text-slate-400">
@@ -658,7 +658,7 @@ export function InterviewRoomPage() {
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-slate-700/80 bg-navy-950/90 p-4 text-left text-xs space-y-2">
+                <div className="rounded-xl border border-white/[0.1] bg-canvas/90 p-4 text-left text-xs space-y-2">
                   <p className="font-semibold text-amber-300">
                     Photorealistic Streaming Avatar Provider Not Configured
                   </p>
@@ -684,10 +684,10 @@ export function InterviewRoomPage() {
                             className={`rounded-lg border p-2.5 text-[11px] ${
                               isSpeaking
                                 ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-200"
-                                : "border-slate-800 bg-navy-950/80 text-slate-300"
+                                : "border-white/[0.08] bg-canvas/80 text-slate-300"
                             }`}
                           >
-                            <span className="font-semibold text-brand-300 block">{panelRole} (AI)</span>
+                            <span className="font-semibold accent-text block">{panelRole} (AI)</span>
                             <span>{isSpeaking ? "Speaking Turn" : "Context Synced"}</span>
                           </div>
                         );
@@ -701,8 +701,8 @@ export function InterviewRoomPage() {
             {/* Captions Overlay & Candidate PiP */}
             <div className="z-10 flex items-end justify-between p-4 gap-4">
               {captionsOn && latestCaption ? (
-                <div className="max-w-2xl rounded-xl bg-black/75 backdrop-blur px-4 py-2.5 text-xs sm:text-sm text-white border border-slate-700/70">
-                  <span className="font-semibold text-brand-400 mr-2">Live Captions:</span>
+                <div className="max-w-2xl rounded-xl bg-black/75 backdrop-blur px-4 py-2.5 text-xs sm:text-sm text-[#FAF8F5] border border-white/[0.12]">
+                  <span className="font-semibold accent-text mr-2">Live Captions:</span>
                   {latestCaption}
                 </div>
               ) : (
@@ -712,11 +712,11 @@ export function InterviewRoomPage() {
               {/* Candidate Webcam / Screen Share PiP */}
               <div className="flex items-end gap-3">
                 {screenSharing && (
-                  <div className="h-28 w-44 overflow-hidden rounded-xl border border-brand-500/50 bg-black shadow-lg">
+                  <div className="h-28 w-44 overflow-hidden rounded-xl border border-amber-400/50 bg-black shadow-lg">
                     <video ref={screenVideoRef} autoPlay muted playsInline className="h-full w-full object-cover" />
                   </div>
                 )}
-                <div className="relative h-28 w-44 overflow-hidden rounded-xl border border-slate-700 bg-charcoal-900 shadow-xl flex items-center justify-center">
+                <div className="relative h-28 w-44 overflow-hidden rounded-xl border border-white/[0.12] bg-inset shadow-xl flex items-center justify-center">
                   <video
                     ref={localVideoRef}
                     autoPlay
@@ -747,8 +747,8 @@ export function InterviewRoomPage() {
 
         {/* RIGHT SIDEBAR */}
         {sidebarOpen && (
-          <aside className="w-full max-w-sm border-l border-slate-800 bg-navy-900/95 flex flex-col">
-            <div className="grid grid-cols-4 border-b border-slate-800 text-[11px] font-medium">
+          <aside className="w-full max-w-sm border-l border-white/[0.08] bg-inset/95 flex flex-col">
+            <div className="grid grid-cols-4 border-b border-white/[0.08] text-[11px] font-medium">
               {[
                 ["transcript", "Transcript", MessageSquare],
                 ["chat", "Answer", Send],
@@ -763,7 +763,7 @@ export function InterviewRoomPage() {
                     onClick={() => setActiveTab(id as typeof activeTab)}
                     className={`flex items-center justify-center gap-1 py-3 border-b-2 transition-colors ${
                       active
-                        ? "border-brand-400 text-white bg-navy-850"
+                        ? "border-amber-400 text-[#FAF8F5] bg-black/25"
                         : "border-transparent text-slate-400 hover:text-slate-200"
                     }`}
                   >
@@ -788,15 +788,15 @@ export function InterviewRoomPage() {
                         key={entry.id}
                         className={`rounded-xl p-3 text-xs border ${
                           entry.speaker_type === "ai_interviewer"
-                            ? "bg-navy-850 border-slate-800"
-                            : "bg-charcoal-800 border-slate-700/70"
+                            ? "bg-canvas/80 border-white/[0.08]"
+                            : "bg-black/25 border-white/[0.12]"
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
                           <span
                             className={`font-semibold ${
                               entry.speaker_type === "ai_interviewer"
-                                ? "text-brand-300"
+                                ? "accent-text"
                                 : "text-emerald-300"
                             }`}
                           >
@@ -821,9 +821,9 @@ export function InterviewRoomPage() {
                     aiQuestions.map((q, idx) => (
                       <div
                         key={q.id}
-                        className="rounded-xl border border-slate-800 bg-navy-850 p-3 text-xs"
+                        className="rounded-xl border border-white/[0.08] bg-canvas/80 p-3 text-xs"
                       >
-                        <span className="font-mono text-[10px] text-brand-400">Q{idx + 1}</span>
+                        <span className="font-mono text-[10px] accent-text">Q{idx + 1}</span>
                         <p className="mt-1 text-slate-200">{q.text}</p>
                       </div>
                     ))
@@ -836,22 +836,22 @@ export function InterviewRoomPage() {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Jot down architecture notes, edge cases, or STAR bullet points..."
-                  className="h-full w-full resize-none rounded-xl border border-slate-800 bg-navy-950 p-3 text-xs text-slate-200 focus:border-brand-400 focus:outline-none"
+                  className="h-full w-full resize-none rounded-xl border border-white/[0.12] bg-canvas p-3 text-xs text-slate-200 focus:border-amber-400/50 focus:outline-none"
                 />
               )}
             </div>
 
             {/* Candidate Message / Spoken Answer Fallback Input */}
-            <form onSubmit={sendTextMessage} className="border-t border-slate-800 p-3 flex gap-2">
+            <form onSubmit={sendTextMessage} className="border-t border-white/[0.08] p-3 flex gap-2">
               <input
                 value={draftInput}
                 onChange={(e) => setDraftInput(e.target.value)}
                 placeholder="Type an answer or follow-up..."
-                className="flex-1 rounded-xl border border-slate-700 bg-navy-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-brand-400 focus:outline-none"
+                className="flex-1 rounded-xl border border-white/[0.12] bg-canvas px-3 py-2 text-xs text-[#FAF8F5] placeholder-slate-500 focus:border-amber-400/50 focus:outline-none"
               />
               <button
                 type="submit"
-                className="rounded-xl bg-brand-500 px-3 py-2 text-white hover:bg-brand-400"
+                className="btn-executive rounded-xl px-3 py-2"
                 title="Send Response"
               >
                 <Send className="h-4 w-4" />
@@ -862,11 +862,11 @@ export function InterviewRoomPage() {
       </div>
 
       {/* BOTTOM CONTROL BAR */}
-      <footer className="flex flex-wrap items-center justify-center gap-3 border-t border-slate-800 bg-charcoal-900 px-4 py-3">
+      <footer className="flex flex-wrap items-center justify-center gap-3 border-t border-white/[0.08] bg-inset px-4 py-3">
         <button
           onClick={toggleMic}
           className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors ${
-            micOn ? "bg-navy-800 text-white border border-brand-400/50" : "bg-red-500/20 text-red-300 border border-red-500/30"
+            micOn ? "bg-black/40 text-[#FAF8F5] border border-amber-400/50" : "bg-red-500/20 text-red-300 border border-red-500/30"
           }`}
         >
           {micOn ? <Mic className="h-4 w-4 text-emerald-400" /> : <MicOff className="h-4 w-4" />}
@@ -876,7 +876,7 @@ export function InterviewRoomPage() {
         <button
           onClick={toggleCamera}
           className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors ${
-            camOn ? "bg-navy-800 text-white border border-slate-700" : "bg-navy-900 text-slate-300 border border-slate-800"
+            camOn ? "bg-black/40 text-[#FAF8F5] border border-white/[0.15]" : "bg-canvas text-slate-300 border border-white/[0.08]"
           }`}
         >
           {camOn ? <Video className="h-4 w-4 text-emerald-400" /> : <VideoOff className="h-4 w-4" />}
@@ -885,9 +885,9 @@ export function InterviewRoomPage() {
 
         <button
           onClick={() => setSpeakerOn((s) => !s)}
-          className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-navy-900 px-4 py-2.5 text-xs font-medium text-slate-200 hover:bg-navy-800"
+          className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-canvas px-4 py-2.5 text-xs font-medium text-slate-200 hover:border-amber-400/30"
         >
-          {speakerOn ? <Volume2 className="h-4 w-4 text-brand-400" /> : <VolumeX className="h-4 w-4 text-slate-500" />}
+          {speakerOn ? <Volume2 className="h-4 w-4 accent-text" /> : <VolumeX className="h-4 w-4 text-slate-500" />}
           Speaker
         </button>
 
@@ -895,8 +895,8 @@ export function InterviewRoomPage() {
           onClick={toggleScreenShare}
           className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium ${
             screenSharing
-              ? "border-brand-400 bg-brand-500/20 text-brand-300"
-              : "border-slate-800 bg-navy-900 text-slate-200 hover:bg-navy-800"
+              ? "accent-pill"
+              : "border-white/[0.08] bg-canvas text-slate-200 hover:border-amber-400/30"
           }`}
         >
           <MonitorUp className="h-4 w-4" />
@@ -907,8 +907,8 @@ export function InterviewRoomPage() {
           onClick={() => setCaptionsOn((c) => !c)}
           className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium ${
             captionsOn
-              ? "border-brand-400/50 bg-navy-800 text-white"
-              : "border-slate-800 bg-navy-900 text-slate-400"
+              ? "border-amber-400/40 bg-black/40 text-[#FAF8F5]"
+              : "border-white/[0.08] bg-canvas text-slate-400"
           }`}
         >
           <Captions className="h-4 w-4" />
@@ -919,8 +919,8 @@ export function InterviewRoomPage() {
           onClick={() => setShowCodingStudio((s) => !s)}
           className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium ${
             showCodingStudio
-              ? "border-brand-400 bg-brand-500/20 text-brand-300"
-              : "border-slate-800 bg-navy-900 text-slate-200 hover:bg-navy-800"
+              ? "accent-pill"
+              : "border-white/[0.08] bg-canvas text-slate-200 hover:border-amber-400/30"
           }`}
         >
           <Code2 className="h-4 w-4" />
@@ -938,7 +938,7 @@ export function InterviewRoomPage() {
 
         <button
           onClick={() => setSidebarOpen((o) => !o)}
-          className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-navy-900 px-4 py-2.5 text-xs font-medium text-slate-200 hover:bg-navy-800"
+          className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-canvas px-4 py-2.5 text-xs font-medium text-slate-200 hover:border-amber-400/30"
         >
           <MessageSquare className="h-4 w-4" />
           Chat &amp; Transcript

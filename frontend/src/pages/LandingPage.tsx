@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   BarChart3,
+  Briefcase,
   Check,
   ChevronDown,
   Code2,
@@ -30,11 +31,15 @@ const HERO_SCENARIOS = [
     interviewer: "Priya Nair (AI)",
     role: "Staff Technical Engineer",
     state: "Speaking • Lip-Sync",
-    accentColor: "from-cyan-500 to-blue-500",
     candidateLine:
       "I built an AI semantic firewall using TF-IDF similarity to inspect incoming prompts.",
-    aiFollowUp:
-      "Why did you choose TF-IDF over transformer sentence embeddings, and what latency budget did you target under load?",
+    questions: {
+      beginner: "Walk me through the architecture of your firewall and why you chose Python for it.",
+      intermediate:
+        "Why did you choose TF-IDF over transformer sentence embeddings, and what latency budget did you target?",
+      advanced:
+        "How would your TF-IDF classifier defend against paraphrased multi-turn jailbreaks at 10k RPS under strict p99 SLA?",
+    },
     memoryTag: "Resume Project • Semantic Firewall",
   },
   {
@@ -44,11 +49,15 @@ const HERO_SCENARIOS = [
     interviewer: "Arjun Mehta (AI)",
     role: "Engineering Manager",
     state: "Listening • VAD Ready",
-    accentColor: "from-violet-500 to-indigo-500",
     candidateLine:
       "We partitioned the WebSocket gateway by session ID and buffered audio frames in Redis.",
-    aiFollowUp:
-      "If a regional Redis shard fails mid-interview, how do you preserve conversational memory without dropping the WebRTC stream?",
+    questions: {
+      beginner: "Why did you choose Redis instead of storing active session buffers in SQLite?",
+      intermediate:
+        "If a regional Redis shard fails mid-interview, how do you preserve conversational memory without dropping WebRTC?",
+      advanced:
+        "Design cross-region active-active WebSocket state failover with sub-150ms barge-in recovery.",
+    },
     memoryTag: "Architecture • High Availability",
   },
   {
@@ -58,47 +67,103 @@ const HERO_SCENARIOS = [
     interviewer: "Marcus Vance (AI)",
     role: "Principal HR Manager",
     state: "Evaluating • STAR",
-    accentColor: "from-emerald-500 to-teal-500",
     candidateLine:
       "Our release slipped by two days when an API contract changed, so I aligned QA and backend.",
-    aiFollowUp:
-      "Walk me through the exact trade-off you negotiated with stakeholders and how you measured recovery afterward.",
+    questions: {
+      beginner: "What was your specific role in coordinating between QA and backend during that slip?",
+      intermediate:
+        "Walk me through the exact trade-off you negotiated with stakeholders and how you measured recovery.",
+      advanced:
+        "If executive leadership pushed back on delaying launch by 48 hours, how would you defend the risk posture?",
+    },
     memoryTag: "Leadership • Conflict Resolution",
   },
 ];
 
-const INTERVIEW_TYPES = [
-  { name: "HR Interview", color: "border-cyan-400/30 bg-cyan-500/10 text-cyan-200" },
-  { name: "Technical Interview", color: "border-blue-400/30 bg-blue-500/10 text-blue-200" },
-  { name: "Managerial Interview", color: "border-violet-400/30 bg-violet-500/10 text-violet-200" },
-  { name: "Resume-Based", color: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200" },
-  { name: "Project-Based", color: "border-indigo-400/30 bg-indigo-500/10 text-indigo-200" },
-  { name: "Company-Specific", color: "border-amber-400/30 bg-amber-500/10 text-amber-200" },
-  { name: "Live Coding", color: "border-sky-400/30 bg-sky-500/10 text-sky-200" },
-  { name: "System Design", color: "border-purple-400/30 bg-purple-500/10 text-purple-200" },
-  { name: "Stress Simulation", color: "border-rose-400/30 bg-rose-500/10 text-rose-200" },
-  { name: "Panel Interview", color: "border-teal-400/30 bg-teal-500/10 text-teal-200" },
-  { name: "Group Discussion", color: "border-blue-400/30 bg-blue-500/10 text-blue-200" },
-  { name: "Case Study", color: "border-fuchsia-400/30 bg-fuchsia-500/10 text-fuchsia-200" },
-  { name: "Final HR", color: "border-emerald-400/30 bg-emerald-500/10 text-emerald-200" },
-  { name: "Full Recruitment Loop", color: "border-cyan-400/30 bg-cyan-500/10 text-cyan-200" },
+const COMPANY_DETAILS = [
+  {
+    name: "Google",
+    style: "Algorithmic & System Design",
+    focus: ["DSA & Time Complexity", "Large-Scale Distributed Systems", "Ambiguity Handling", "Clean Code"],
+  },
+  {
+    name: "Microsoft",
+    style: "Collaborative Engineering & Design",
+    focus: ["System Architecture", "Data Structures", "Growth Mindset", "Cloud & DevOps"],
+  },
+  {
+    name: "Amazon",
+    style: "Leadership Principles + Coding",
+    focus: ["Leadership Principles (STAR)", "Scalable Services", "Operational Excellence", "DSA"],
+  },
+  {
+    name: "IBM",
+    style: "Enterprise Cloud & AI",
+    focus: ["Cloud Architecture", "Enterprise Python/Java", "Client Communication", "Security"],
+  },
+  {
+    name: "JPMorgan Chase",
+    style: "High-Reliability FinTech Systems",
+    focus: ["Concurrency & Transactions", "SQL Optimization", "Risk Ownership", "Resilience"],
+  },
+  {
+    name: "Deloitte",
+    style: "Advisory Case + Technical Depth",
+    focus: ["Business Impact", "Data & Analytics", "Structured Communication", "Architecture"],
+  },
 ];
 
-const COMPANIES = [
-  "Google",
-  "Microsoft",
-  "Amazon",
-  "IBM",
-  "JPMorgan Chase",
-  "Accenture",
-  "Deloitte",
-  "Capgemini",
-  "Infosys",
-  "TCS",
-  "Wipro",
-  "Cognizant",
-  "HCLTech",
-  "GlobalLogic",
+const RUBRIC_TRACKS = {
+  backend: {
+    label: "Backend Systems",
+    overall: 86,
+    scores: [
+      ["Technical Knowledge", 88],
+      ["Communication Clarity", 82],
+      ["Project Understanding", 91],
+      ["Problem Solving", 84],
+      ["Answer Relevance", 87],
+    ],
+  },
+  ai: {
+    label: "Applied AI / ML",
+    overall: 89,
+    scores: [
+      ["Technical Knowledge", 92],
+      ["Communication Clarity", 84],
+      ["Project Understanding", 93],
+      ["Problem Solving", 86],
+      ["Answer Relevance", 90],
+    ],
+  },
+  leadership: {
+    label: "Engineering Leadership",
+    overall: 83,
+    scores: [
+      ["Technical Knowledge", 80],
+      ["Communication Clarity", 90],
+      ["Project Understanding", 85],
+      ["Problem Solving", 79],
+      ["Answer Relevance", 84],
+    ],
+  },
+} as const;
+
+const INTERVIEW_TYPES = [
+  "HR Interview",
+  "Technical Interview",
+  "Managerial Interview",
+  "Resume-Based",
+  "Project-Based",
+  "Company-Specific",
+  "Live Coding",
+  "System Design",
+  "Stress Simulation",
+  "Panel Interview",
+  "Group Discussion",
+  "Case Study",
+  "Final HR",
+  "Full Recruitment Loop",
 ];
 
 const SAMPLE_TESTIMONIALS = [
@@ -107,21 +172,18 @@ const SAMPLE_TESTIMONIALS = [
       "The adaptive cross-questioning caught a shallow explanation in my caching layer and pressed me on consistency trade-offs—almost identical to my final onsite.",
     name: "Sample Candidate A",
     context: "Sample Demonstration Feedback • Backend Systems Track",
-    accent: "border-t-cyan-400",
   },
   {
     quote:
-      "Practicing inside a real Teams-style video interface with natural voice interruptions removed the awkwardness of remote technical screens.",
+      "Practicing inside a realistic corporate video room with natural voice interruptions removed the awkwardness of remote technical screens.",
     name: "Sample Candidate B",
     context: "Sample Demonstration Feedback • Applied AI Track",
-    accent: "border-t-violet-400",
   },
   {
     quote:
-      "Comparing my PDF resume against a target job description surfaced three missing competencies before I applied, and the rubric broke down where my answers lacked metrics.",
+      "Comparing my PDF resume against a target job description surfaced missing competencies before I applied, and the rubric broke down where my answers lacked metrics.",
     name: "Sample Candidate C",
     context: "Sample Demonstration Feedback • Engineering Lead Track",
-    accent: "border-t-emerald-400",
   },
 ];
 
@@ -140,19 +202,20 @@ const FAQS = [
   },
   {
     q: "Are company templates official or leaked interview questions?",
-    a: "No. Company templates (Google, Microsoft, Amazon, IBM, JPMorgan Chase, etc.) are practice simulations structured around publicly known competencies and role requirements—never confidential or endorsed questions.",
+    a: "No. Company templates (Google, Microsoft, Amazon, IBM, JPMorgan Chase, Deloitte, etc.) are practice simulations structured around publicly known competencies and role requirements—never confidential or endorsed questions.",
   },
 ];
 
-function VoiceBars({ active }: { active: boolean }) {
+function VoiceBars() {
   return (
     <div className="flex items-end gap-0.5 h-4">
-      {[0.4, 0.9, 0.6, 1.0, 0.5].map((h, i) => (
+      {[0.45, 0.9, 0.6, 1.0, 0.5].map((h, i) => (
         <motion.span
           key={i}
-          className="w-1 rounded-full bg-gradient-to-t from-cyan-400 to-blue-400"
-          animate={active ? { height: ["25%", `${h * 100}%`, "30%"] } : { height: "30%" }}
-          transition={{ duration: 0.6 + i * 0.12, repeat: Infinity, ease: "easeInOut" }}
+          className="w-1 rounded-full"
+          style={{ backgroundColor: "var(--accent-primary)" }}
+          animate={{ height: ["28%", `${h * 100}%`, "32%"] }}
+          transition={{ duration: 0.65 + i * 0.12, repeat: Infinity, ease: "easeInOut" }}
         />
       ))}
     </div>
@@ -162,10 +225,19 @@ function VoiceBars({ active }: { active: boolean }) {
 export function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [heroTab, setHeroTab] = useState(0);
+  const [heroDifficulty, setHeroDifficulty] = useState<"beginner" | "intermediate" | "advanced">(
+    "intermediate"
+  );
+  const [genderFilter, setGenderFilter] = useState<"all" | "female" | "male">("all");
+  const [selectedCompany, setSelectedCompany] = useState(0);
+  const [rubricTrack, setRubricTrack] = useState<keyof typeof RUBRIC_TRACKS>("backend");
   const [intelTab, setIntelTab] = useState<"probe" | "match">("probe");
+
   const language = useUiStore((s) => s.language);
   const t = TRANSLATIONS[language];
   const scenario = HERO_SCENARIOS[heroTab];
+  const company = COMPANY_DETAILS[selectedCompany];
+  const rubric = RUBRIC_TRACKS[rubricTrack];
 
   const { data: interviewers = [] } = useQuery<Interviewer[]>({
     queryKey: ["public-interviewers"],
@@ -175,30 +247,32 @@ export function LandingPage() {
   const activePreviewInterviewer =
     interviewers.find((i) => i.slug === scenario.slug) ?? interviewers[0];
 
+  const filteredInterviewers = interviewers.filter((p) =>
+    genderFilter === "all" ? true : p.gender_presentation === genderFilter
+  );
+
   return (
-    <div className="min-h-screen text-slate-100">
+    <div className="min-h-screen bg-canvas text-slate-100">
       <Navbar />
 
-      {/* 1. Vibrant Editorial Hero with Live Human Video Preview */}
-      <section className="relative border-b border-blue-400/15 bg-grid-subtle overflow-hidden">
+      {/* 1. Executive Editorial Hero with Interactive Live Studio */}
+      <section className="relative border-b border-white/[0.08] overflow-hidden">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
             <motion.div
-              initial={{ opacity: 0, x: -18 }}
+              initial={{ opacity: 0, x: -16 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.45 }}
               className="lg:col-span-6 space-y-6"
             >
-              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-1 text-xs font-medium text-cyan-200">
-                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                Live Photorealistic WebRTC Interviews • Free Open Launch
+              <div className="inline-flex items-center gap-2 border-l-2 pl-3 font-mono text-[11px] uppercase tracking-widest accent-text"
+                   style={{ borderColor: "var(--accent-primary)" }}>
+                Executive Interview Simulation Studio
               </div>
 
-              <h1 className="font-display text-4xl font-extrabold tracking-tight text-white sm:text-[52px] leading-[1.07]">
+              <h1 className="font-display text-4xl font-extrabold tracking-tight text-white sm:text-[52px] leading-[1.06]">
                 {t.heroTitlePrefix}{" "}
-                <span className="bg-gradient-to-r from-cyan-300 via-blue-400 to-violet-400 bg-clip-text text-transparent">
-                  {t.heroTitleHighlight}
-                </span>
+                <span className="accent-text">{t.heroTitleHighlight}</span>
               </h1>
 
               <p className="max-w-xl text-base sm:text-[17px] text-slate-300 leading-relaxed">
@@ -208,70 +282,65 @@ export function LandingPage() {
               <div className="flex flex-wrap items-center gap-3.5 pt-1">
                 <Link
                   to="/register"
-                  className="inline-flex items-center gap-2 rounded-xl btn-vibrant px-6 py-3.5 text-sm"
+                  className="inline-flex items-center gap-2 rounded-lg btn-executive px-6 py-3.5 text-sm"
                 >
                   {t.ctaStart}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <a
                   href="#interviewers"
-                  className="inline-flex items-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-6 py-3.5 text-sm font-semibold text-indigo-200 hover:bg-indigo-500/20 transition-colors"
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/[0.15] bg-white/[0.04] px-6 py-3.5 text-sm font-semibold text-slate-100 hover:bg-white/[0.08] transition-colors"
                 >
-                  <Video className="h-4 w-4 text-cyan-300" />
-                  Meet AI Interviewers
+                  <Video className="h-4 w-4 accent-text" />
+                  Watch Live Interviewers
                 </a>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/[0.08]">
                 {[
-                  ["14", "Interview Modes", "text-cyan-300 border-cyan-500/25 bg-cyan-500/5"],
-                  ["6", "Live Video Hosts", "text-blue-300 border-blue-500/25 bg-blue-500/5"],
-                  ["5", "Coding Languages", "text-violet-300 border-violet-500/25 bg-violet-500/5"],
-                  ["₹0", "100% Free Now", "text-emerald-300 border-emerald-500/25 bg-emerald-500/5"],
-                ].map(([num, label, cls]) => (
-                  <motion.div
-                    key={label}
-                    whileHover={{ y: -3 }}
-                    className={`rounded-xl border px-3.5 py-2.5 ${cls}`}
-                  >
-                    <div className="font-mono text-xl font-bold">{num}</div>
-                    <div className="text-[11px] text-slate-300">{label}</div>
-                  </motion.div>
+                  ["14", "Corporate Modes"],
+                  ["6", "Video Hosts"],
+                  ["5", "Coding Runtimes"],
+                  ["₹0", "Open Launch"],
+                ].map(([num, label]) => (
+                  <div key={label} className="pt-1">
+                    <div className="font-mono text-xl font-bold accent-text">{num}</div>
+                    <div className="text-[11px] text-slate-400">{label}</div>
+                  </div>
                 ))}
               </div>
             </motion.div>
 
-            {/* Right: Interactive Live Video & Transcript Preview */}
+            {/* Right: Interactive Executive Video & Adaptive Question Simulator */}
             <motion.div
-              initial={{ opacity: 0, x: 18 }}
+              initial={{ opacity: 0, x: 16 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5, delay: 0.08 }}
               className="lg:col-span-6"
             >
-              <div className="studio-surface rounded-2xl overflow-hidden shadow-2xl shadow-blue-950/50">
-                {/* Top Interactive Tabs */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-blue-400/15 bg-[#091025] px-4 py-3">
+              <div className="studio-surface-accent rounded-2xl overflow-hidden">
+                {/* Interactive Scenario Tabs */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-inset px-4 py-3">
                   <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                    <span className="ml-2 font-mono text-[11px] text-cyan-300">
-                      live-interview-preview
+                    <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="font-mono text-[11px] text-slate-300">
+                      interactive-studio-preview
                     </span>
                   </div>
-                  <div className="flex items-center gap-1 rounded-lg bg-[#0E1733] p-1 text-[11px]">
+                  <div className="flex items-center gap-1 rounded-lg bg-white/[0.04] p-1 text-[11px]">
                     {HERO_SCENARIOS.map((item, idx) => (
                       <button
                         key={item.id}
                         onClick={() => setHeroTab(idx)}
-                        className={`relative rounded-md px-2.5 py-1 font-medium transition-colors ${
-                          heroTab === idx ? "text-white" : "text-slate-400 hover:text-white"
+                        className={`relative rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                          heroTab === idx ? "text-[#0B1120]" : "text-slate-300 hover:text-white"
                         }`}
                       >
                         {heroTab === idx && (
                           <motion.span
                             layoutId="hero-tab-pill"
-                            className={`absolute inset-0 rounded-md bg-gradient-to-r ${item.accentColor}`}
+                            className="absolute inset-0 rounded-md"
+                            style={{ backgroundColor: "var(--accent-primary)" }}
                             transition={{ type: "spring", stiffness: 360, damping: 28 }}
                           />
                         )}
@@ -282,9 +351,9 @@ export function LandingPage() {
                 </div>
 
                 <div className="p-5 space-y-4">
-                  {/* Video + Header */}
+                  {/* Live Video Preview + Difficulty Selector */}
                   <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
-                    <div className="sm:col-span-5 relative aspect-video sm:aspect-[4/3] rounded-xl overflow-hidden border border-blue-400/30 bg-[#070B1A]">
+                    <div className="sm:col-span-5 relative aspect-video sm:aspect-[4/3] rounded-xl overflow-hidden border border-white/[0.12] bg-inset">
                       {activePreviewInterviewer?.preview_video_url ? (
                         <video
                           key={activePreviewInterviewer.preview_video_url}
@@ -297,11 +366,11 @@ export function LandingPage() {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center bg-gradient-to-br from-blue-600/30 to-violet-600/30 text-xs text-slate-300">
+                        <div className="flex h-full items-center justify-center text-xs text-slate-400">
                           WebRTC Avatar Stage
                         </div>
                       )}
-                      <span className="absolute top-2 left-2 rounded-md bg-black/65 backdrop-blur px-2 py-0.5 text-[10px] font-semibold text-cyan-200 border border-cyan-400/30">
+                      <span className="absolute top-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[10px] font-semibold accent-text border border-white/10">
                         AI-Generated
                       </span>
                     </div>
@@ -310,48 +379,63 @@ export function LandingPage() {
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <div className="text-sm font-bold text-white">{scenario.interviewer}</div>
-                          <div className="text-xs text-cyan-300">{scenario.role}</div>
+                          <div className="text-xs accent-text">{scenario.role}</div>
                         </div>
-                        <VoiceBars active />
+                        <VoiceBars />
                       </div>
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] text-emerald-300">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                        {scenario.state}
-                      </span>
-                      <p className="text-[11px] text-slate-400">
-                        Real Tavus streaming replica preview • Dynamic Gemini/OpenAI conversation
-                      </p>
+
+                      {/* Interactive Difficulty Toggle */}
+                      <div className="pt-1">
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400 block mb-1">
+                          Test Adaptive Question Depth:
+                        </span>
+                        <div className="inline-flex rounded-lg border border-white/[0.1] bg-inset p-0.5 text-[11px]">
+                          {(["beginner", "intermediate", "advanced"] as const).map((lvl) => (
+                            <button
+                              key={lvl}
+                              onClick={() => setHeroDifficulty(lvl)}
+                              className={`rounded-md px-2.5 py-1 capitalize font-medium transition-colors ${
+                                heroDifficulty === lvl
+                                  ? "accent-pill font-semibold"
+                                  : "text-slate-400 hover:text-white"
+                              }`}
+                            >
+                              {lvl}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                   </div>
 
                   {/* Animated Dialogue */}
                   <AnimatePresence mode="wait">
                     <motion.div
-                      key={scenario.id}
-                      initial={{ opacity: 0, y: 8 }}
+                      key={`${scenario.id}-${heroDifficulty}`}
+                      initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      transition={{ duration: 0.22 }}
-                      className="space-y-2.5 border-y border-blue-400/15 py-3.5 text-xs"
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2 }}
+                      className="space-y-2.5 border-y border-white/[0.08] py-3.5 text-xs"
                     >
-                      <div className="rounded-xl border border-white/[0.08] bg-[#0B132B] p-3">
+                      <div className="rounded-lg border border-white/[0.08] bg-inset p-3">
                         <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-300">
                           Candidate Spoken Input
                         </span>
                         <p className="mt-1 text-slate-200">&ldquo;{scenario.candidateLine}&rdquo;</p>
                       </div>
-                      <div className="rounded-xl border border-blue-400/35 bg-gradient-to-r from-blue-600/15 to-indigo-600/15 p-3">
-                        <span className="font-mono text-[10px] uppercase tracking-wider text-cyan-300">
-                          Adaptive AI Cross-Question
+                      <div className="rounded-lg accent-pill p-3">
+                        <span className="font-mono text-[10px] uppercase tracking-wider">
+                          AI Follow-Up ({heroDifficulty})
                         </span>
-                        <p className="mt-1 text-white">&ldquo;{scenario.aiFollowUp}&rdquo;</p>
+                        <p className="mt-1 text-white">&ldquo;{scenario.questions[heroDifficulty]}&rdquo;</p>
                       </div>
                     </motion.div>
                   </AnimatePresence>
 
-                  <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="text-indigo-300">{scenario.memoryTag}</span>
-                    <span className="text-emerald-300">VAD Barge-In Active</span>
+                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                    <span>{scenario.memoryTag}</span>
+                    <span className="text-emerald-400">VAD Barge-In Active</span>
                   </div>
                 </div>
               </div>
@@ -360,37 +444,48 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 2. Photorealistic AI Interviewer Video Showcase */}
-      <section id="interviewers" className="py-20 border-b border-blue-400/10">
+      {/* 2. Photorealistic AI Interviewer Video Showcase with Filter */}
+      <section id="interviewers" className="py-20 border-b border-white/[0.07]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
-              <p className="font-mono text-xs uppercase tracking-widest text-cyan-400">
+              <p className="font-mono text-xs uppercase tracking-widest accent-text">
                 Photorealistic Video Interviewers
               </p>
               <h2 className="mt-2 font-display text-3xl font-bold text-white">
-                Meet Your Live Corporate AI Panel
+                Meet Your Corporate AI Panel
               </h2>
             </div>
-            <p className="text-xs text-slate-300 max-w-md">
-              Real photorealistic human streaming replicas (Tavus CVI) paired with distinct voices,
-              accents, and interview styles—always clearly disclosed as AI-generated.
-            </p>
+
+            <div className="inline-flex rounded-lg border border-white/[0.1] bg-inset p-1 text-xs">
+              {(["all", "female", "male"] as const).map((g) => (
+                <button
+                  key={g}
+                  onClick={() => setGenderFilter(g)}
+                  className={`rounded-md px-3.5 py-1.5 capitalize font-semibold transition-colors ${
+                    genderFilter === g ? "accent-pill" : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {g === "all" ? "All Hosts (6)" : `${g} Hosts`}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {interviewers.map((person, idx) => (
+            {filteredInterviewers.map((person, idx) => (
               <motion.div
                 key={person.id}
-                initial={{ opacity: 0, y: 16 }}
+                layout
+                initial={{ opacity: 0, y: 14 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: idx * 0.05 }}
-                whileHover={{ y: -5 }}
+                transition={{ duration: 0.3, delay: idx * 0.04 }}
+                whileHover={{ y: -4 }}
                 className="studio-surface rounded-2xl overflow-hidden flex flex-col justify-between group"
               >
                 <div>
-                  <div className="relative aspect-video bg-[#080D1F] overflow-hidden border-b border-blue-400/15">
+                  <div className="relative aspect-video bg-inset overflow-hidden border-b border-white/[0.08]">
                     {person.preview_video_url ? (
                       <video
                         src={person.preview_video_url}
@@ -402,29 +497,28 @@ export function LandingPage() {
                         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full items-center justify-center bg-gradient-to-br from-blue-600/25 via-indigo-600/20 to-cyan-500/20 text-sm text-cyan-200">
-                        <Video className="h-6 w-6 mr-2" />
+                      <div className="flex h-full items-center justify-center text-sm text-slate-300">
+                        <Video className="h-5 w-5 mr-2 accent-text" />
                         Live WebRTC Video Ready
                       </div>
                     )}
-                    <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0B1226] to-transparent" />
-                    <span className="absolute top-3 left-3 rounded-md bg-blue-600/85 backdrop-blur px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="absolute top-3 left-3 rounded bg-black/75 px-2.5 py-0.5 text-[10px] font-semibold accent-text border border-white/10">
                       AI-Generated
                     </span>
-                    <span className="absolute top-3 right-3 rounded-md bg-black/60 backdrop-blur px-2 py-0.5 font-mono text-[10px] text-cyan-200 capitalize">
+                    <span className="absolute top-3 right-3 rounded bg-black/65 px-2 py-0.5 font-mono text-[10px] text-slate-200 capitalize">
                       {person.gender_presentation}
                     </span>
                   </div>
 
                   <div className="p-5">
                     <h3 className="font-display text-lg font-bold text-white">{person.name}</h3>
-                    <p className="text-xs font-semibold text-cyan-300">{person.role_title}</p>
+                    <p className="text-xs font-semibold accent-text">{person.role_title}</p>
                     <p className="mt-2.5 text-xs text-slate-300 leading-relaxed">{person.bio}</p>
                   </div>
                 </div>
 
-                <div className="px-5 pb-5 pt-2 border-t border-white/[0.06] flex items-center justify-between text-[11px]">
-                  <span className="rounded-md bg-indigo-500/15 border border-indigo-400/25 px-2 py-0.5 text-indigo-200">
+                <div className="px-5 pb-5 pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px]">
+                  <span className="rounded bg-white/[0.05] border border-white/[0.08] px-2.5 py-1 text-slate-200">
                     {person.interview_style}
                   </span>
                   <span className="font-mono text-slate-400">{person.accent}</span>
@@ -435,8 +529,8 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 3. Architectural Workflow Strip */}
-      <section id="how-it-works" className="py-16 border-b border-blue-400/10 bg-[#080F24]/60">
+      {/* 3. Architectural Workflow */}
+      <section id="how-it-works" className="py-16 border-b border-white/[0.07] bg-inset">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
             {[
@@ -444,25 +538,21 @@ export function LandingPage() {
                 step: "01",
                 title: "Ingest Resume & JD",
                 desc: "Extract skills, projects, and experience from PDF/DOCX via PyMuPDF & Qdrant RAG.",
-                bar: "from-cyan-400 to-blue-500",
               },
               {
                 step: "02",
-                title: "Pick Video Interviewer",
-                desc: "Select mode, company template, difficulty, language, and live photorealistic host.",
-                bar: "from-blue-500 to-indigo-500",
+                title: "Select Host & Format",
+                desc: "Pick any of 14 corporate modes, 14 company templates, and your video interviewer.",
               },
               {
                 step: "03",
                 title: "Live WebRTC Round",
-                desc: "Converse naturally with barge-in interruption and solve problems in Monaco Studio.",
-                bar: "from-indigo-500 to-violet-500",
+                desc: "Converse with natural VAD barge-in interruption and solve problems in Monaco Studio.",
               },
               {
                 step: "04",
                 title: "Scorecard & Coach",
                 desc: "Download transparent PDF rubric reports and generate your daily Career Coach roadmap.",
-                bar: "from-emerald-400 to-cyan-500",
               },
             ].map((item, idx) => (
               <motion.div
@@ -470,12 +560,11 @@ export function LandingPage() {
                 initial={{ opacity: 0, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.35, delay: idx * 0.06 }}
+                transition={{ duration: 0.3, delay: idx * 0.05 }}
                 className="studio-surface rounded-xl p-5"
               >
-                <div className={`h-1 w-14 rounded-full bg-gradient-to-r ${item.bar} mb-4`} />
-                <span className="font-mono text-xs text-cyan-300">{item.step}</span>
-                <h3 className="mt-1.5 font-display text-base font-bold text-white">{item.title}</h3>
+                <span className="font-mono text-xs font-bold accent-text">{item.step}</span>
+                <h3 className="mt-2 font-display text-base font-bold text-white">{item.title}</h3>
                 <p className="mt-2 text-xs text-slate-300 leading-relaxed">{item.desc}</p>
               </motion.div>
             ))}
@@ -483,79 +572,64 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 4. Colorful Bento Capabilities */}
-      <section id="features" className="py-20 border-b border-blue-400/10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mb-12">
-            <p className="font-mono text-xs uppercase tracking-widest text-violet-300">
-              Platform Capabilities
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-white">
-              Complete Corporate Simulation Architecture
-            </h2>
-          </div>
-
+      {/* 4. Bento Capabilities + Interactive Company Explorer */}
+      <section id="features" className="py-20 border-b border-white/[0.07]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
             <motion.div
-              whileHover={{ y: -4 }}
-              className="lg:col-span-7 studio-surface rounded-2xl p-6 border-t-2 border-t-blue-500 flex flex-col justify-between"
+              whileHover={{ y: -3 }}
+              className="lg:col-span-7 studio-surface rounded-2xl p-6 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="rounded-lg bg-blue-500/15 p-2 text-blue-300">
-                    <Video className="h-5 w-5" />
-                  </div>
-                  <span className="font-mono text-[11px] text-cyan-300">WEBRTC STREAMING</span>
+                  <Video className="h-5 w-5 accent-text" />
+                  <span className="font-mono text-[11px] text-slate-400">WEBRTC VIDEO STAGE</span>
                 </div>
                 <h3 className="mt-4 font-display text-xl font-bold text-white">
                   Teams &amp; Meet Style Video Room
                 </h3>
                 <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-                  Real-time WebRTC avatar streaming via Tavus CVI, HeyGen LiveAvatar, and Simli with
+                  Real-time WebRTC streaming via Tavus CVI, HeyGen LiveAvatar, and Simli with
                   camera/mic controls, screen sharing, captions, and consent-gated video replay.
                 </p>
               </div>
               <div className="mt-6 flex flex-wrap gap-2 font-mono text-[11px]">
-                {[
-                  ["Idle", "bg-slate-700/60 text-slate-200"],
-                  ["Speaking", "bg-emerald-500/20 text-emerald-300"],
-                  ["Listening", "bg-blue-500/20 text-blue-300"],
-                  ["Thinking", "bg-amber-500/20 text-amber-300"],
-                  ["Interrupted", "bg-orange-500/20 text-orange-300"],
-                ].map(([st, cls]) => (
-                  <span key={st} className={`rounded-md px-2.5 py-1 ${cls}`}>
-                    {st}
-                  </span>
-                ))}
+                {["Idle", "Speaking", "Listening", "Thinking", "Interrupted", "Reconnecting"].map(
+                  (st) => (
+                    <span
+                      key={st}
+                      className="rounded border border-white/[0.1] bg-inset px-2.5 py-1 text-slate-200"
+                    >
+                      {st}
+                    </span>
+                  )
+                )}
               </div>
             </motion.div>
 
             <motion.div
-              whileHover={{ y: -4 }}
-              className="lg:col-span-5 studio-surface rounded-2xl p-6 border-t-2 border-t-cyan-400 flex flex-col justify-between"
+              whileHover={{ y: -3 }}
+              className="lg:col-span-5 studio-surface rounded-2xl p-6 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="rounded-lg bg-cyan-500/15 p-2 text-cyan-300">
-                    <Globe className="h-5 w-5" />
-                  </div>
-                  <span className="font-mono text-[11px] text-cyan-300">VAD + MULTILINGUAL</span>
+                  <Globe className="h-5 w-5 accent-text" />
+                  <span className="font-mono text-[11px] text-slate-400">VAD + MULTILINGUAL</span>
                 </div>
                 <h3 className="mt-4 font-display text-xl font-bold text-white">
-                  Natural Barge-In &amp; Multilingual UI
+                  Natural Barge-In &amp; 3 UI Languages
                 </h3>
                 <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-                  Speak anytime to interrupt the interviewer naturally via Web Audio VAD. Switch
-                  both UI and interview sessions across English, Tamil, and Hindi.
+                  Interrupt the interviewer mid-sentence naturally via Web Audio VAD. Switch the UI
+                  and sessions across English, Tamil, and Hindi.
                 </p>
               </div>
               <div className="mt-6 grid grid-cols-3 gap-2 text-center font-mono text-xs">
-                {[
-                  ["English", "border-blue-400/30 bg-blue-500/10 text-blue-200"],
-                  ["தமிழ்", "border-cyan-400/30 bg-cyan-500/10 text-cyan-200"],
-                  ["हिन्दी", "border-violet-400/30 bg-violet-500/10 text-violet-200"],
-                ].map(([lang, cls]) => (
-                  <div key={lang} className={`rounded-lg border py-2 ${cls}`}>
+                {["English", "தமிழ்", "हिन्दी"].map((lang) => (
+                  <div
+                    key={lang}
+                    className="rounded-lg border border-white/[0.1] bg-inset py-2 text-slate-200"
+                  >
                     {lang}
                   </div>
                 ))}
@@ -563,21 +637,19 @@ export function LandingPage() {
             </motion.div>
 
             <motion.div
-              whileHover={{ y: -4 }}
-              className="lg:col-span-5 studio-surface rounded-2xl p-6 border-t-2 border-t-violet-500 flex flex-col justify-between"
+              whileHover={{ y: -3 }}
+              className="lg:col-span-5 studio-surface rounded-2xl p-6 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="rounded-lg bg-violet-500/15 p-2 text-violet-300">
-                    <Users className="h-5 w-5" />
-                  </div>
-                  <span className="font-mono text-[11px] text-violet-300">4-AGENT PANEL</span>
+                  <Users className="h-5 w-5 accent-text" />
+                  <span className="font-mono text-[11px] text-slate-400">4-AGENT PANEL</span>
                 </div>
                 <h3 className="mt-4 font-display text-xl font-bold text-white">
                   Coordinated Corporate Panel
                 </h3>
                 <p className="mt-2 text-sm text-slate-300 leading-relaxed">
-                  HR Manager, Technical Lead, Senior Engineer, and Hiring Manager collaborate via
+                  HR Manager, Technical Lead, Senior Engineer, and Hiring Manager coordinate via
                   shared session memory without repeating questions.
                 </p>
               </div>
@@ -590,9 +662,9 @@ export function LandingPage() {
                 ].map((r) => (
                   <div
                     key={r}
-                    className="flex items-center gap-2 rounded-lg border border-violet-400/20 bg-violet-500/10 px-3 py-1.5"
+                    className="flex items-center gap-2 rounded-lg border border-white/[0.08] bg-inset px-3 py-1.5"
                   >
-                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                    <Check className="h-3.5 w-3.5 accent-text shrink-0" />
                     <span>{r}</span>
                   </div>
                 ))}
@@ -600,15 +672,13 @@ export function LandingPage() {
             </motion.div>
 
             <motion.div
-              whileHover={{ y: -4 }}
-              className="lg:col-span-7 studio-surface rounded-2xl p-6 border-t-2 border-t-amber-400 flex flex-col justify-between"
+              whileHover={{ y: -3 }}
+              className="lg:col-span-7 studio-surface rounded-2xl p-6 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <div className="rounded-lg bg-amber-500/15 p-2 text-amber-300">
-                    <Code2 className="h-5 w-5" />
-                  </div>
-                  <span className="font-mono text-[11px] text-amber-300">ISOLATED SANDBOX</span>
+                  <Code2 className="h-5 w-5 accent-text" />
+                  <span className="font-mono text-[11px] text-slate-400">ISOLATED SANDBOX</span>
                 </div>
                 <h3 className="mt-4 font-display text-xl font-bold text-white">
                   Monaco Live Coding Studio &amp; Complexity Review
@@ -618,15 +688,15 @@ export function LandingPage() {
                   time/space complexity review—running inside an isolated execution microservice.
                 </p>
               </div>
-              <div className="mt-5 rounded-xl border border-amber-400/20 bg-[#070B1A] p-3.5 font-mono text-[11px]">
+              <div className="mt-5 rounded-xl border border-white/[0.08] bg-inset p-3.5 font-mono text-[11px]">
                 <div className="flex items-center justify-between text-slate-400 mb-2">
-                  <span className="flex items-center gap-1.5 text-amber-300">
+                  <span className="flex items-center gap-1.5 accent-text">
                     <Terminal className="h-3.5 w-3.5" />
                     isolated-sandbox :8090
                   </span>
                   <span className="text-emerald-400">2/2 test cases passed • 14ms</span>
                 </div>
-                <pre className="overflow-x-auto text-cyan-200">
+                <pre className="overflow-x-auto text-slate-200">
 {`def two_sum(nums, target):
     seen = {}
     for i, x in enumerate(nums):
@@ -637,46 +707,68 @@ export function LandingPage() {
               </div>
             </motion.div>
           </div>
-        </div>
-      </section>
 
-      {/* 5. 14 Modes & Company Templates */}
-      <section className="py-16 border-b border-blue-400/10 bg-[#080F24]/50">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-            <div>
-              <p className="font-mono text-xs uppercase tracking-widest text-cyan-400">
-                14 Modes • 14 Company Templates
-              </p>
-              <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-white">
-                Tailored to Every Corporate Interview Format
-              </h2>
+          {/* Interactive Company Readiness Explorer */}
+          <div className="studio-surface-accent rounded-2xl p-6 space-y-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <p className="font-mono text-xs uppercase tracking-widest accent-text">
+                  Interactive Company Simulator
+                </p>
+                <h3 className="mt-1 font-display text-xl font-bold text-white">
+                  Click Any Company to Inspect Its Interview Focus
+                </h3>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {COMPANY_DETAILS.map((c, idx) => (
+                  <button
+                    key={c.name}
+                    onClick={() => setSelectedCompany(idx)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      selectedCompany === idx
+                        ? "btn-executive"
+                        : "border border-white/[0.1] bg-inset text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
             </div>
-            <p className="text-xs text-slate-400 max-w-md">
-              Templates are practice simulations based on publicly known role competencies—not
-              endorsed or confidential company questions.
-            </p>
-          </div>
 
-          <div className="flex flex-wrap gap-2.5">
-            {INTERVIEW_TYPES.map((mode) => (
-              <span
-                key={mode.name}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${mode.color}`}
-              >
-                {mode.name}
-              </span>
-            ))}
-          </div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center border-t border-white/[0.08] pt-5">
+              <div className="md:col-span-7 space-y-2">
+                <div className="flex items-center gap-2">
+                  <Briefcase className="h-4 w-4 accent-text" />
+                  <span className="font-display text-lg font-bold text-white">{company.name}</span>
+                  <span className="text-xs text-slate-400">• {company.style}</span>
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {company.focus.map((f) => (
+                    <span key={f} className="rounded-md accent-pill px-2.5 py-1 text-xs font-medium">
+                      {f}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="md:col-span-5 flex md:justify-end">
+                <Link
+                  to="/register"
+                  className="inline-flex items-center gap-2 rounded-lg border border-white/[0.15] bg-inset px-4 py-2.5 text-xs font-semibold text-white hover:border-white/30"
+                >
+                  Practice {company.name} Template
+                  <ArrowRight className="h-3.5 w-3.5 accent-text" />
+                </Link>
+              </div>
+            </div>
 
-          <div className="border-t border-blue-400/15 pt-5">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-slate-400 mb-3">
-              Company Practice Templates
-            </p>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-blue-200">
-              {COMPANIES.map((c) => (
-                <span key={c} className="hover:text-cyan-300 transition-colors">
-                  {c}
+            <div className="flex flex-wrap gap-2 border-t border-white/[0.07] pt-4">
+              {INTERVIEW_TYPES.map((mode) => (
+                <span
+                  key={mode}
+                  className="rounded border border-white/[0.08] bg-inset px-2.5 py-1 text-[11px] text-slate-300"
+                >
+                  {mode}
                 </span>
               ))}
             </div>
@@ -684,16 +776,16 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 6. Resume Intelligence Explorer */}
-      <section className="py-20 border-b border-blue-400/10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {/* 5. Resume Intelligence + Interactive Rubric Simulator */}
+      <section className="py-20 border-b border-white/[0.07] bg-inset">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 items-center">
             <div className="lg:col-span-5 space-y-4">
-              <p className="font-mono text-xs uppercase tracking-widest text-emerald-400">
+              <p className="font-mono text-xs uppercase tracking-widest accent-text">
                 Resume Intelligence + Qdrant RAG
               </p>
               <h2 className="font-display text-3xl font-bold text-white">
-                Questions Grounded in Your Actual Projects
+                Questions Grounded in Your Projects
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">
                 Upload PDF or DOCX resumes to compute completeness, index chunks into Qdrant vector
@@ -704,8 +796,8 @@ export function LandingPage() {
                   onClick={() => setIntelTab("probe")}
                   className={`rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
                     intelTab === "probe"
-                      ? "btn-vibrant"
-                      : "border border-blue-400/25 bg-blue-500/10 text-slate-200"
+                      ? "btn-executive"
+                      : "border border-white/[0.12] bg-canvas text-slate-200"
                   }`}
                 >
                   Cross-Questioning Trace
@@ -714,8 +806,8 @@ export function LandingPage() {
                   onClick={() => setIntelTab("match")}
                   className={`rounded-lg px-4 py-2 text-xs font-semibold transition-all ${
                     intelTab === "match"
-                      ? "btn-vibrant"
-                      : "border border-blue-400/25 bg-blue-500/10 text-slate-200"
+                      ? "btn-executive"
+                      : "border border-white/[0.12] bg-canvas text-slate-200"
                   }`}
                 >
                   JD Skill Gap Match
@@ -726,37 +818,37 @@ export function LandingPage() {
             <div className="lg:col-span-7 studio-surface rounded-2xl p-6">
               {intelTab === "probe" ? (
                 <div className="space-y-3 text-xs sm:text-sm">
-                  <div className="flex items-center justify-between border-b border-blue-400/15 pb-3 font-mono text-[11px] text-cyan-300">
+                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-3 font-mono text-[11px] text-slate-400">
                     <span>ADAPTIVE CROSS-QUESTIONING TRACE</span>
                     <span className="text-emerald-400">CONTEXT GROUNDED</span>
                   </div>
-                  <div className="rounded-xl border border-white/[0.08] bg-[#0B132B] p-3">
+                  <div className="rounded-lg border border-white/[0.08] bg-inset p-3">
                     <span className="font-mono text-[10px] text-emerald-300">CANDIDATE</span>
                     <p className="mt-1 text-slate-200">&ldquo;I developed an AI-powered firewall.&rdquo;</p>
                   </div>
-                  <div className="rounded-xl border border-blue-400/30 bg-blue-500/10 p-3">
-                    <span className="font-mono text-[10px] text-cyan-300">AI FOLLOW-UP 1</span>
+                  <div className="rounded-lg accent-pill p-3">
+                    <span className="font-mono text-[10px]">AI FOLLOW-UP 1</span>
                     <p className="mt-1 text-white">
                       &ldquo;How does your firewall detect semantic prompt attacks?&rdquo;
                     </p>
                   </div>
-                  <div className="rounded-xl border border-white/[0.08] bg-[#0B132B] p-3">
+                  <div className="rounded-lg border border-white/[0.08] bg-inset p-3">
                     <span className="font-mono text-[10px] text-emerald-300">CANDIDATE</span>
                     <p className="mt-1 text-slate-200">&ldquo;It uses TF-IDF similarity.&rdquo;</p>
                   </div>
-                  <div className="rounded-xl border border-violet-400/30 bg-violet-500/10 p-3">
-                    <span className="font-mono text-[10px] text-violet-300">AI FOLLOW-UP 2</span>
+                  <div className="rounded-lg accent-pill p-3">
+                    <span className="font-mono text-[10px]">AI FOLLOW-UP 2</span>
                     <p className="mt-1 text-white">
                       &ldquo;Why choose TF-IDF over transformer sentence embeddings, and what are its
-                      limitations on paraphrased jailbreaks?&rdquo;
+                      limitations?&rdquo;
                     </p>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-4 text-xs sm:text-sm">
-                  <div className="flex items-center justify-between border-b border-blue-400/15 pb-3">
+                  <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
                     <span className="font-semibold text-white flex items-center gap-2">
-                      <FileSearch className="h-4 w-4 text-cyan-400" />
+                      <FileSearch className="h-4 w-4 accent-text" />
                       Senior Backend &amp; AI Engineer
                     </span>
                     <span className="font-mono font-bold text-emerald-400">84% Match</span>
@@ -768,7 +860,7 @@ export function LandingPage() {
                         (s) => (
                           <span
                             key={s}
-                            className="rounded-md border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 font-mono text-xs text-emerald-300"
+                            className="rounded border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-1 font-mono text-xs text-emerald-300"
                           >
                             {s}
                           </span>
@@ -784,7 +876,7 @@ export function LandingPage() {
                       {["Kubernetes", "System Design"].map((s) => (
                         <span
                           key={s}
-                          className="rounded-md border border-amber-400/30 bg-amber-500/15 px-2.5 py-1 font-mono text-xs text-amber-300"
+                          className="rounded accent-pill px-2.5 py-1 font-mono text-xs"
                         >
                           {s}
                         </span>
@@ -795,41 +887,50 @@ export function LandingPage() {
               )}
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* 7. Rubric Scorecard + Sample Feedback */}
-      <section className="py-20 border-b border-blue-400/10 bg-[#080F24]/50">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-16">
+          {/* Interactive Rubric Simulator */}
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 items-center">
             <div className="lg:col-span-6 studio-surface rounded-2xl p-6">
-              <div className="flex items-center justify-between mb-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
                 <div className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-cyan-400" />
-                  <span className="text-sm font-semibold text-white">Sample Rubric Scorecard</span>
+                  <BarChart3 className="h-4 w-4 accent-text" />
+                  <span className="text-sm font-semibold text-white">Interactive Rubric Preview</span>
                 </div>
-                <span className="font-mono text-xl font-bold text-emerald-400">85 / 100</span>
+                <span className="font-mono text-xl font-bold accent-text">{rubric.overall} / 100</span>
               </div>
+
+              <div className="flex gap-1.5 mb-5">
+                {(Object.keys(RUBRIC_TRACKS) as Array<keyof typeof RUBRIC_TRACKS>).map((k) => (
+                  <button
+                    key={k}
+                    onClick={() => setRubricTrack(k)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      rubricTrack === k
+                        ? "accent-pill"
+                        : "border border-white/[0.08] bg-inset text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {RUBRIC_TRACKS[k].label}
+                  </button>
+                ))}
+              </div>
+
               <div className="space-y-4">
-                {[
-                  ["Technical Knowledge", 85, "from-blue-500 to-cyan-400"],
-                  ["Communication Clarity", 82, "from-indigo-500 to-blue-400"],
-                  ["Project Understanding", 91, "from-emerald-500 to-teal-400"],
-                  ["Problem Solving", 78, "from-violet-500 to-indigo-400"],
-                  ["Answer Relevance", 88, "from-cyan-500 to-emerald-400"],
-                ].map(([label, score, grad]) => (
+                {rubric.scores.map(([label, score]) => (
                   <div key={String(label)}>
                     <div className="flex justify-between text-xs text-slate-200 mb-1.5">
                       <span>{label}</span>
                       <span className="font-mono">{score}/100</span>
                     </div>
-                    <div className="h-2 rounded-full bg-[#070B1A] overflow-hidden">
+                    <div className="h-2 rounded-full bg-inset overflow-hidden">
                       <motion.div
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${score}%` }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.7 }}
-                        className={`h-full rounded-full bg-gradient-to-r ${grad}`}
+                        animate={{ width: `${score}%` }}
+                        transition={{ duration: 0.45 }}
+                        className="h-full rounded-full"
+                        style={{
+                          background:
+                            "linear-gradient(90deg, var(--accent-primary) 0%, var(--accent-secondary) 100%)",
+                        }}
                       />
                     </div>
                   </div>
@@ -838,7 +939,7 @@ export function LandingPage() {
             </div>
 
             <div className="lg:col-span-6 space-y-4">
-              <p className="font-mono text-xs uppercase tracking-widest text-cyan-400">
+              <p className="font-mono text-xs uppercase tracking-widest accent-text">
                 Transparent Evaluation &amp; Career Coach
               </p>
               <h2 className="font-display text-3xl font-bold text-white">
@@ -857,7 +958,7 @@ export function LandingPage() {
               <h3 className="font-display text-xl font-bold text-white">
                 Sample Demonstration Feedback
               </h3>
-              <span className="rounded-md border border-blue-400/25 bg-blue-500/10 px-2.5 py-1 font-mono text-[11px] text-cyan-200">
+              <span className="rounded accent-pill px-2.5 py-1 font-mono text-[11px]">
                 Clearly identified sample content
               </span>
             </div>
@@ -865,7 +966,7 @@ export function LandingPage() {
               {SAMPLE_TESTIMONIALS.map((item) => (
                 <div
                   key={item.name}
-                  className={`studio-surface rounded-2xl p-5 border-t-2 ${item.accent} flex flex-col justify-between`}
+                  className="studio-surface rounded-2xl p-5 flex flex-col justify-between"
                 >
                   <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
                     &ldquo;{item.quote}&rdquo;
@@ -881,8 +982,8 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 8. Free Launch Access Pricing */}
-      <section id="pricing" className="py-20 border-b border-blue-400/10">
+      {/* 6. Free Launch Access Pricing */}
+      <section id="pricing" className="py-20 border-b border-white/[0.07]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
             <div>
@@ -941,8 +1042,8 @@ export function LandingPage() {
               <motion.div
                 key={plan.tier}
                 whileHover={{ y: -4 }}
-                className={`studio-surface rounded-2xl p-6 flex flex-col justify-between ${
-                  plan.highlight ? "border-cyan-400/60 ring-1 ring-cyan-400/30" : ""
+                className={`rounded-2xl p-6 flex flex-col justify-between ${
+                  plan.highlight ? "studio-surface-accent" : "studio-surface"
                 }`}
               >
                 <div>
@@ -954,14 +1055,14 @@ export function LandingPage() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-3 font-display text-3xl font-extrabold text-white">
+                  <p className="mt-3 font-display text-3xl font-extrabold accent-text">
                     {plan.price}
                   </p>
                   <p className="mt-1.5 text-xs text-slate-300">{plan.desc}</p>
                   <ul className="mt-5 space-y-2.5 text-xs text-slate-200">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2">
-                        <Check className="h-3.5 w-3.5 text-cyan-400 shrink-0 mt-0.5" />
+                        <Check className="h-3.5 w-3.5 accent-text shrink-0 mt-0.5" />
                         <span>{f}</span>
                       </li>
                     ))}
@@ -971,8 +1072,8 @@ export function LandingPage() {
                   to="/register"
                   className={`mt-7 inline-flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold transition-all ${
                     plan.highlight
-                      ? "btn-vibrant"
-                      : "border border-blue-400/25 bg-blue-500/10 text-blue-200 hover:bg-blue-500/20"
+                      ? "btn-executive"
+                      : "border border-white/[0.12] bg-inset text-slate-200 hover:border-white/25"
                   }`}
                 >
                   Start Free Interview
@@ -984,8 +1085,8 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 9. FAQ */}
-      <section id="faq" className="py-20 border-b border-blue-400/10 bg-[#080F24]/40">
+      {/* 7. FAQ */}
+      <section id="faq" className="py-20 border-b border-white/[0.07] bg-inset">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <h2 className="font-display text-2xl sm:text-3xl font-bold text-white text-center mb-10">
             Frequently Asked Questions
@@ -1001,13 +1102,13 @@ export function LandingPage() {
                   >
                     <span>{item.q}</span>
                     <ChevronDown
-                      className={`h-4 w-4 text-cyan-400 transition-transform ${
+                      className={`h-4 w-4 accent-text transition-transform ${
                         isOpen ? "rotate-180" : ""
                       }`}
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-blue-400/15 px-6 py-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                    <div className="border-t border-white/[0.08] px-6 py-4 text-xs sm:text-sm text-slate-300 leading-relaxed">
                       {item.a}
                     </div>
                   )}
@@ -1018,11 +1119,11 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 10. Footer */}
-      <footer className="bg-[#070B1A] py-12">
+      {/* 8. Footer */}
+      <footer className="bg-canvas py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-cyan-400 text-white">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg btn-executive">
               <ShieldCheck className="h-4 w-4" />
             </div>
             <div>
@@ -1033,13 +1134,13 @@ export function LandingPage() {
             </div>
           </div>
           <div className="flex items-center gap-6 text-xs text-slate-300">
-            <Link to="/login" className="hover:text-cyan-300 transition-colors">
+            <Link to="/login" className="hover:text-white transition-colors">
               Sign In
             </Link>
-            <Link to="/register" className="hover:text-cyan-300 transition-colors">
+            <Link to="/register" className="hover:text-white transition-colors">
               Create Account
             </Link>
-            <span className="font-mono text-[11px] text-cyan-300/80">
+            <span className="font-mono text-[11px] accent-text">
               AI-Generated Interviewers Disclosed
             </span>
           </div>

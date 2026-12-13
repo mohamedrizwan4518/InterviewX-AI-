@@ -100,16 +100,16 @@ export function CodingStudioPanel({ sessionId }: { sessionId?: string }) {
   const secs = (codingSec % 60).toString().padStart(2, "0");
 
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-slate-800 bg-navy-950 overflow-hidden">
+    <div className="flex h-full flex-col rounded-2xl border border-white/[0.08] bg-canvas overflow-hidden">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-charcoal-900 px-4 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-inset px-4 py-2.5 text-xs">
         <div className="flex items-center gap-2.5">
-          <Code2 className="h-4 w-4 text-brand-400" />
-          <span className="font-semibold text-white">Live Coding Studio</span>
+          <Code2 className="h-4 w-4 accent-text" />
+          <span className="font-semibold text-[#FAF8F5]">Live Coding Studio</span>
           <select
             value={selectedSlug}
             onChange={(e) => setSelectedSlug(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-navy-900 px-2.5 py-1 text-xs text-slate-200"
+            className="rounded-lg border border-white/[0.12] bg-canvas px-2.5 py-1 text-xs text-slate-200 focus:outline-none"
           >
             {problems.map((p) => (
               <option key={p.slug} value={p.slug}>
@@ -120,7 +120,7 @@ export function CodingStudioPanel({ sessionId }: { sessionId?: string }) {
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as typeof language)}
-            className="rounded-lg border border-slate-700 bg-navy-900 px-2.5 py-1 text-xs text-slate-200"
+            className="rounded-lg border border-white/[0.12] bg-canvas px-2.5 py-1 text-xs text-slate-200 focus:outline-none"
           >
             <option value="python">Python</option>
             <option value="javascript">JavaScript</option>
@@ -141,7 +141,7 @@ export function CodingStudioPanel({ sessionId }: { sessionId?: string }) {
             {sandboxHealth?.online ? "Isolated Sandbox Online" : "Sandbox Offline"}
           </span>
           <span className="inline-flex items-center gap-1 font-mono text-slate-300">
-            <Clock className="h-3.5 w-3.5 text-brand-400" />
+            <Clock className="h-3.5 w-3.5 accent-text" />
             {mins}:{secs}
           </span>
         </div>
@@ -149,8 +149,8 @@ export function CodingStudioPanel({ sessionId }: { sessionId?: string }) {
 
       {/* Problem Description */}
       {activeProblem && (
-        <div className="border-b border-slate-800 bg-navy-900/60 px-4 py-2.5 text-xs text-slate-300">
-          <span className="font-semibold text-white mr-2">{activeProblem.title}:</span>
+        <div className="border-b border-white/[0.08] bg-inset/70 px-4 py-2.5 text-xs text-slate-300">
+          <span className="font-semibold text-[#FAF8F5] mr-2">{activeProblem.title}:</span>
           {activeProblem.description}
         </div>
       )}
@@ -173,20 +173,20 @@ export function CodingStudioPanel({ sessionId }: { sessionId?: string }) {
       </div>
 
       {/* Actions & Output */}
-      <div className="border-t border-slate-800 bg-navy-900 p-3 space-y-2.5 text-xs">
+      <div className="border-t border-white/[0.08] bg-inset p-3 space-y-2.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <textarea
             rows={2}
             value={stdin}
             onChange={(e) => setStdin(e.target.value)}
             placeholder="Custom stdin..."
-            className="flex-1 min-w-[160px] resize-none rounded-lg border border-slate-700 bg-navy-950 px-3 py-1.5 font-mono text-xs text-slate-200"
+            className="flex-1 min-w-[160px] resize-none rounded-lg border border-white/[0.12] bg-canvas px-3 py-1.5 font-mono text-xs text-slate-200 focus:outline-none"
           />
           <div className="flex items-center gap-2">
             <button
               onClick={() => runCode(false)}
               disabled={running}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-navy-850 px-3 py-1.5 font-semibold text-slate-100 hover:bg-navy-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-black/35 px-3 py-1.5 font-semibold text-[#FAF8F5] hover:border-amber-400/40 disabled:opacity-50"
             >
               <Play className="h-3.5 w-3.5 text-emerald-400" />
               {running ? "Running..." : "Run & Test"}
@@ -194,7 +194,7 @@ export function CodingStudioPanel({ sessionId }: { sessionId?: string }) {
             <button
               onClick={() => runCode(true)}
               disabled={running}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-500 px-3 py-1.5 font-semibold text-white hover:bg-brand-400 disabled:opacity-50"
+              className="btn-executive inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Submit &amp; AI Complexity Review
@@ -210,10 +210,10 @@ export function CodingStudioPanel({ sessionId }: { sessionId?: string }) {
         )}
 
         {result && (
-          <div className="rounded-xl border border-slate-800 bg-navy-950 p-3 space-y-2 max-h-40 overflow-y-auto">
+          <div className="rounded-xl border border-white/[0.08] bg-canvas p-3 space-y-2 max-h-40 overflow-y-auto">
             <div className="flex items-center justify-between text-[11px]">
               <span className="inline-flex items-center gap-1.5 font-semibold text-slate-200">
-                <Terminal className="h-3.5 w-3.5 text-brand-400" />
+                <Terminal className="h-3.5 w-3.5 accent-text" />
                 Output ({result.execution_ms}ms)
               </span>
               {result.total_tests > 0 && (
@@ -233,7 +233,7 @@ export function CodingStudioPanel({ sessionId }: { sessionId?: string }) {
               <pre className="font-mono text-[11px] text-red-300 whitespace-pre-wrap">{result.stderr}</pre>
             )}
             {result.test_results.map((tc) => (
-              <div key={tc.index} className="flex items-center justify-between text-[11px] border-t border-slate-800/80 pt-1">
+              <div key={tc.index} className="flex items-center justify-between text-[11px] border-t border-white/[0.08] pt-1">
                 <span className="flex items-center gap-1">
                   <CheckCircle2
                     className={`h-3 w-3 ${tc.passed ? "text-emerald-400" : "text-red-400"}`}
@@ -244,8 +244,8 @@ export function CodingStudioPanel({ sessionId }: { sessionId?: string }) {
               </div>
             ))}
             {result.ai_review && (
-              <div className="border-t border-slate-800 pt-2 text-[11px] text-brand-200">
-                <span className="font-semibold text-brand-400">AI Complexity Review: </span>
+              <div className="border-t border-white/[0.08] pt-2 text-[11px] text-amber-100">
+                <span className="font-semibold accent-text">AI Complexity Review: </span>
                 {result.ai_review}
               </div>
             )}
