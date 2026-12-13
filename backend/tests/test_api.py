@@ -494,3 +494,121 @@ def test_expanded_interviewer_roster_arena_and_hints(client: TestClient):
         deleted = client.delete(f"/api/v1/coach/star-stories/{story_id}", headers=headers)
         assert deleted.status_code == 200
         assert deleted.json()["stories"] == []
+
+
+def test_full_signup_dossier_photo_preview_and_ai_prompt(client: TestClient, tmp_path: Path):
+    # 1. Pre-signup resume preview parsing
+    doc_path = tmp_path / "signup_resume.docx"
+    doc = docx.Document()
+    doc.add_paragraph("Rizwan Mohamed")
+    doc.add_paragraph("Skills: Python, FastAPI, Power BI, Microsoft Fabric, PostgreSQL")
+    doc.add_paragraph("Education:\nB.Tech Computer Science, Achariya College")
+    doc.add_paragraph("Projects:\nAegis AI Semantic Firewall using FastAPI")
+    doc.save(str(doc_path))
+
+    with open(doc_path, "rb") as f:
+        prev = client.post(
+            "/api/v1/auth/preview-resume",
+            files={"file": ("signup_resume.docx", f, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")},
+        )
+    assert prev.status_code == 200
+    assert "Python" in prev.json()["parsed_data"]["skills"]
+
+    # 2. Full onboarding registration with education, experience, projects, certifications & extras
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "full_dossier@interviewx.ai",
+            "full_name": "Rizwan Mohamed",
+            "password": "StrongPassword123!",
+            "target_role": "AI Systems Engineer",
+            "target_company": "Microsoft",
+            "headline": "AI Security & Full-Stack Builder",
+            "experience_years": 1.5,
+            "preferred_language": "English",
+            "dossier": {
+                "location": "Puducherry, India",
+                "github_url": "https://github.com/mohamedrizwan4518",
+                "career_goal": "Architect low-latency enterprise AI systems.",
+                "skills": ["Python", "FastAPI", "React", "Power BI"],
+                "education": [
+                    {
+                        "degree": "B.Tech",
+                        "institution": "Achariya College of Engineering",
+                        "field_of_study": "Computer Science",
+                        "year": "2026",
+                        "grade": "8.9 CGPA",
+                    }
+                ],
+                "experience": [
+                    {
+                        "role": "AI Engineering Intern",
+                        "company": "Techosis Labs",
+                        "kind": "Internship",
+                        "duration": "6 months",
+                        "highlights": "Built semantic attack detection microservice.",
+                    }
+                ],
+                "projects": [
+                    {
+                        "name": "Aegis AI Firewall",
+                        "tech_stack": "Python, TF-IDF, Streamlit",
+                        "description": "Real-time prompt injection detection engine.",
+                        "link": "",
+                    }
+                ],
+                "certifications": [
+                    {
+                        "name": "Microsoft Certified: Fabric Analytics Engineer",
+                        "issuer": "Microsoft",
+                        "year": "2025",
+                        "credential_id": "MS-991",
+                    }
+                ],
+                "achievements": ["1st Place National AI Hackathon"],
+                "languages_spoken": ["English", "Tamil"],
+            },
+        },
+    )
+    assert reg.status_code == 201
+    token = reg.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 3. Upload profile photo and retrieve it
+    up_photo = client.post(
+        "/api/v1/auth/me/photo",
+        headers=headers,
+        files={"file": ("avatar.png", b"\x89PNG\r\n\x1a\nfakeimgbytes", "image/png")},
+    )
+    assert up_photo.status_code == 200
+    profile_data = up_photo.json()["profile"]
+    assert profile_data["photo_url"]
+    assert profile_data["completeness_score"] >= 80
+    assert profile_data["dossier"]["certifications"][0]["name"].startswith("Microsoft Certified")
+
+    fetched_photo = client.get(profile_data["photo_url"])
+    assert fetched_photo.status_code == 200
+    assert fetched_photo.content.startswith(b"\x89PNG")
+
+    # 4. Verify Dashboard reflects profile skills & AI prompt receives full dossier context
+    dash = client.get("/api/v1/dashboard/summary", headers=headers)
+    assert dash.status_code == 200
+    assert "Power BI" in dash.json()["resume_status"]["skills"]
+
+    sess = client.post(
+        "/api/v1/interviews",
+        headers=headers,
+        json={"title": "Dossier Verification Mock", "interview_mode": "technical"},
+    )
+    assert sess.status_code == 201
+    sid = sess.json()["id"]
+
+    with patch("app.api.interviews.generate_ai_turn", new=AsyncMock(return_value={"configured": True, "provider": "gemini", "reply": "Hello Rizwan", "error": None})) as mocked_turn:
+        st = client.post(f"/api/v1/interviews/{sid}/start-turn", headers=headers)
+        assert st.status_code == 200
+        sys_prompt_used = mocked_turn.call_args.args[0]
+        assert "Aegis AI Firewall" in sys_prompt_used
+        assert "Fabric Analytics Engineer" in sys_prompt_used
+        assert "Techosis Labs" in sys_prompt_used
+        assert "Achariya College of Engineering" in sys_prompt_used
+        assert "National AI Hackathon" in sys_prompt_used

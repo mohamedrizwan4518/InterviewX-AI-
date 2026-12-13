@@ -10,6 +10,7 @@ import {
   Zap,
 } from "lucide-react";
 import { TRANSLATIONS, type UiLanguage } from "../i18n/translations";
+import { resolveMediaUrl } from "../services/api";
 import { useAuthStore } from "../stores/authStore";
 import { type StudioTheme, useUiStore } from "../stores/uiStore";
 
@@ -157,7 +158,15 @@ export function Navbar() {
                 className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-xs text-slate-200 hover:border-white/25 transition-colors"
                 title="Profile & Settings"
               >
-                <Settings className="h-3.5 w-3.5 accent-text" />
+                {resolveMediaUrl(user?.profile?.photo_url) ? (
+                  <img
+                    src={resolveMediaUrl(user?.profile?.photo_url) ?? ""}
+                    alt={user?.full_name ?? "Candidate"}
+                    className="h-5 w-5 rounded-full object-cover border border-amber-400/50"
+                  />
+                ) : (
+                  <Settings className="h-3.5 w-3.5 accent-text" />
+                )}
                 <span className="max-w-[100px] truncate">{user?.full_name ?? "Account"}</span>
               </Link>
               <button

@@ -28,7 +28,8 @@ import {
   Wifi,
 } from "lucide-react";
 import { CodingStudioPanel } from "../components/CodingStudioPanel";
-import { api, buildInterviewWsUrl } from "../services/api";
+import { api, buildInterviewWsUrl, resolveMediaUrl } from "../services/api";
+import { useAuthStore } from "../stores/authStore";
 import type {
   ConversationalState,
   InterviewEvaluation,
@@ -70,6 +71,7 @@ const STATE_STYLES: Record<ConversationalState, { label: string; color: string }
 export function InterviewRoomPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
+  const userPhoto = resolveMediaUrl(useAuthStore((s) => s.user?.profile?.photo_url));
 
   // Room UI state
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -744,12 +746,19 @@ export function InterviewRoomPage() {
                     playsInline
                     className={`h-full w-full object-cover ${camOn ? "block" : "hidden"}`}
                   />
-                  {!camOn && (
-                    <div className="text-center text-[11px] text-slate-400">
-                      <VideoOff className="h-5 w-5 mx-auto mb-1 text-slate-500" />
-                      Camera Off
-                    </div>
-                  )}
+                  {!camOn &&
+                    (userPhoto ? (
+                      <img
+                        src={userPhoto}
+                        alt="Candidate"
+                        className="h-full w-full object-cover opacity-85"
+                      />
+                    ) : (
+                      <div className="text-center text-[11px] text-slate-400">
+                        <VideoOff className="h-5 w-5 mx-auto mb-1 text-slate-500" />
+                        Camera Off
+                      </div>
+                    ))}
                   <span className="absolute bottom-1.5 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-slate-200">
                     You {micOn ? `• Mic ${vadLevel}%` : "• Muted"}
                   </span>

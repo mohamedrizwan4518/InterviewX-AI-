@@ -120,7 +120,13 @@ def analyze_job_description(
         .first()
     )
     resume_skills = active_resume.parsed_data.get("skills", []) if active_resume else []
-    comparison = compare_resume_with_jd(resume_skills, payload.raw_text)
+    dossier_skills = (
+        current_user.dossier.skills
+        if current_user.dossier and current_user.dossier.skills
+        else []
+    )
+    combined_skills = list(dict.fromkeys(list(resume_skills) + list(dossier_skills)))
+    comparison = compare_resume_with_jd(combined_skills, payload.raw_text)
 
     company = None
     if payload.company_name:

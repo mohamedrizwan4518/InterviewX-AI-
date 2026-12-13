@@ -1,3 +1,50 @@
+export interface EducationEntry {
+  degree: string;
+  institution: string;
+  field_of_study: string;
+  year: string;
+  grade: string;
+}
+
+export interface ExperienceEntry {
+  role: string;
+  company: string;
+  kind: string;
+  duration: string;
+  highlights: string;
+}
+
+export interface ProjectEntry {
+  name: string;
+  tech_stack: string;
+  description: string;
+  link: string;
+}
+
+export interface CertificationEntry {
+  name: string;
+  issuer: string;
+  year: string;
+  credential_id: string;
+}
+
+export interface CandidateDossier {
+  phone: string | null;
+  location: string | null;
+  linkedin_url: string | null;
+  github_url: string | null;
+  portfolio_url: string | null;
+  career_goal: string | null;
+  skills: string[];
+  education: EducationEntry[];
+  experience: ExperienceEntry[];
+  projects: ProjectEntry[];
+  certifications: CertificationEntry[];
+  achievements: string[];
+  languages_spoken: string[];
+  extras: Record<string, string>;
+}
+
 export interface UserProfile {
   headline: string | null;
   target_role: string | null;
@@ -7,6 +54,9 @@ export interface UserProfile {
   bio: string | null;
   weak_skills: string[];
   recommended_prep: string[];
+  photo_url?: string | null;
+  completeness_score?: number;
+  dossier?: CandidateDossier | null;
 }
 
 export interface UserPreferences {

@@ -76,6 +76,11 @@ def get_dashboard_summary(
         for s in reversed(scored[:10])
     ]
 
+    dossier = current_user.dossier
+    dossier_skills = list(dossier.skills) if dossier and dossier.skills else []
+    resume_skills = list(active_resume.parsed_data.get("skills", [])) if active_resume else []
+    combined_skills = list(dict.fromkeys(resume_skills + dossier_skills))
+
     return DashboardSummary(
         welcome_name=current_user.full_name,
         target_role=current_user.profile.target_role if current_user.profile else None,
@@ -88,11 +93,15 @@ def get_dashboard_summary(
         weak_skill_areas=dedup_weak,
         recommended_preparation=dedup_prep,
         resume_status={
-            "uploaded": active_resume is not None,
-            "filename": active_resume.filename if active_resume else None,
-            "completeness_score": active_resume.completeness_score if active_resume else 0,
-            "skills_count": len(active_resume.parsed_data.get("skills", [])) if active_resume else 0,
-            "skills": active_resume.parsed_data.get("skills", [])[:12] if active_resume else [],
+            "uploaded": active_resume is not None or bool(combined_skills),
+            "filename": (
+                active_resume.filename
+                if active_resume
+                else ("Sign-Up Candidate Profile" if combined_skills else None)
+            ),
+            "completeness_score": active_resume.completeness_score if active_resume else (75 if combined_skills else 0),
+            "skills_count": len(combined_skills),
+            "skills": combined_skills[:14],
         },
         job_match_overview=(
             {

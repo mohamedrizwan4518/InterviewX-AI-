@@ -98,7 +98,14 @@ async def generate_career_roadmap(
             weak_notes.extend(s.evaluation.missing_concepts[:3])
             weak_notes.extend(s.evaluation.weaknesses[:2])
 
-    skills = resume.parsed_data.get("skills", []) if resume else []
+    resume_skills = resume.parsed_data.get("skills", []) if resume else []
+    dossier_skills = current_user.dossier.skills if current_user.dossier and current_user.dossier.skills else []
+    skills = list(dict.fromkeys(list(resume_skills) + list(dossier_skills)))
+    projects_note = (
+        "; ".join(p.get("name", "") for p in (current_user.dossier.projects or [])[:4])
+        if current_user.dossier
+        else ""
+    )
     prompt = (
         "Create a personalized corporate interview preparation plan and return ONLY valid JSON with keys:\n"
         "weak_topics (array of strings), "
@@ -108,7 +115,8 @@ async def generate_career_roadmap(
         "resume_tips (array of strings).\n"
         f"Candidate Name: {current_user.full_name}\n"
         f"Target Role: {target_role}\n"
-        f"Current Resume Skills: {', '.join(skills) or 'None uploaded yet'}\n"
+        f"Current Skills: {', '.join(skills) or 'None listed yet'}\n"
+        f"Saved Projects: {projects_note or 'None listed yet'}\n"
         f"Observed Weak Areas: {', '.join(weak_notes) or 'Baseline assessment needed'}\n"
     )
 
@@ -154,7 +162,9 @@ async def generate_rapid_drill_question(
         .filter(Resume.user_id == current_user.id, Resume.is_active.is_(True))
         .first()
     )
-    skills = resume.parsed_data.get("skills", [])[:8] if resume else []
+    resume_skills = resume.parsed_data.get("skills", [])[:8] if resume else []
+    dossier_skills = current_user.dossier.skills[:8] if current_user.dossier and current_user.dossier.skills else []
+    skills = list(dict.fromkeys(list(resume_skills) + list(dossier_skills)))[:10]
     prompt = (
         "Generate one sharp, realistic 60-second corporate rapid-fire interview prompt. "
         "Return ONLY valid JSON with keys: "

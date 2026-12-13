@@ -23,7 +23,8 @@ import {
   Zap,
 } from "lucide-react";
 import { Navbar } from "../components/Navbar";
-import { api } from "../services/api";
+import { api, resolveMediaUrl } from "../services/api";
+import { useAuthStore } from "../stores/authStore";
 import type {
   Company,
   DashboardSummary,
@@ -36,6 +37,8 @@ import type {
 export function DashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
+  const photoUrl = resolveMediaUrl(user?.profile?.photo_url);
 
   const [showNewModal, setShowNewModal] = useState(false);
   const [showJdModal, setShowJdModal] = useState(false);
@@ -167,20 +170,34 @@ export function DashboardPage() {
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
         {/* Welcome Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 studio-surface-accent rounded-2xl p-6">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-widest accent-text">
-              Candidate Command Center
-            </p>
-            <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#FAF8F5]">
-              Welcome back, {summary?.welcome_name ?? "Candidate"}
-            </h1>
-            <p className="mt-1 text-sm text-slate-300">
-              Target Role:{" "}
-              <span className="accent-text font-medium">
-                {summary?.target_role || "Not configured yet"}
-              </span>{" "}
-              {summary?.target_company ? `• ${summary.target_company}` : ""}
-            </p>
+          <div className="flex items-center gap-4">
+            {photoUrl && (
+              <img
+                src={photoUrl}
+                alt={summary?.welcome_name ?? "Candidate"}
+                className="h-14 w-14 shrink-0 rounded-full object-cover border-2 border-amber-400/60"
+              />
+            )}
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-widest accent-text">
+                Candidate Command Center
+              </p>
+              <h1 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#FAF8F5]">
+                Welcome back, {summary?.welcome_name ?? "Candidate"}
+              </h1>
+              <p className="mt-1 text-sm text-slate-300">
+                Target Role:{" "}
+                <span className="accent-text font-medium">
+                  {summary?.target_role || "Not configured yet"}
+                </span>{" "}
+                {summary?.target_company ? `• ${summary.target_company}` : ""}
+                {user?.profile?.completeness_score ? (
+                  <span className="ml-2 text-xs text-slate-400">
+                    • Profile {user.profile.completeness_score}%
+                  </span>
+                ) : null}
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

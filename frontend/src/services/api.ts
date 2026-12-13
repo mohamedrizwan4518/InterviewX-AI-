@@ -4,6 +4,15 @@ const API_BASE = import.meta.env.VITE_API_URL
   ? `${import.meta.env.VITE_API_URL}/api/v1`
   : "/api/v1";
 
+export function resolveMediaUrl(path?: string | null): string | null {
+  if (!path) return null;
+  if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("blob:") || path.startsWith("data:")) {
+    return path;
+  }
+  const base = import.meta.env.VITE_API_URL || "";
+  return `${base}${path}`;
+}
+
 export const api = axios.create({
   baseURL: API_BASE,
   headers: {

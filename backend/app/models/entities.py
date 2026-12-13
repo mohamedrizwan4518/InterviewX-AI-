@@ -50,6 +50,9 @@ class User(Base):
     profile: Mapped["CandidateProfile"] = relationship(
         back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
+    dossier: Mapped["CandidateDossier | None"] = relationship(
+        back_populates="user", uselist=False, cascade="all, delete-orphan"
+    )
     preferences: Mapped["UserPreferences"] = relationship(
         back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
@@ -98,6 +101,35 @@ class CandidateProfile(Base):
     )
 
     user: Mapped["User"] = relationship(back_populates="profile")
+
+
+class CandidateDossier(Base):
+    __tablename__ = "candidate_dossiers"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    photo_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    linkedin_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    github_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    portfolio_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    career_goal: Mapped[str | None] = mapped_column(Text, nullable=True)
+    skills: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    education: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    experience: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    projects: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    certifications: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    achievements: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    languages_spoken: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    extras: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+    user: Mapped["User"] = relationship(back_populates="dossier")
 
 
 class UserPreferences(Base):

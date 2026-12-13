@@ -209,6 +209,14 @@ flowchart TD
 
 <br>
 
+### 🪪 Complete Sign-Up Onboarding (Photo, Resume, Education, Projects & Certifications)
+
+<img src="docs/screenshots/07-signup-onboarding.png" alt="InterviewX AI Candidate Onboarding Wizard" width="95%"/>
+
+*3-step candidate registration wizard with profile photo upload, PDF/DOCX resume auto-extraction, education, internships, projects, certifications, and career goals synced directly to the AI interviewer.*
+
+<br>
+
 ### 📊 Candidate Command Center
 
 <img src="docs/screenshots/03-candidate-dashboard.png" alt="InterviewX AI Candidate Dashboard" width="95%"/>

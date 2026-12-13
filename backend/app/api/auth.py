@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import uuid
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -18,8 +21,10 @@ from app.core.security import (
     verify_password,
 )
 from app.database.session import get_db
-from app.models.entities import CandidateProfile, RefreshToken, User, UserPreferences
+from app.models.entities import CandidateDossier, CandidateProfile, RefreshToken, User, UserPreferences
+from app.resume.extractor import analyze_resume_text, extract_text_from_file
 from app.schemas.auth import (
+    CandidateDossierInput,
     ForgotPasswordRequest,
     LoginRequest,
     RefreshRequest,
@@ -34,8 +39,66 @@ from app.schemas.auth import (
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+ALLOWED_PHOTO_EXT = {"jpg", "jpeg", "png", "webp"}
+
+
+def _dossier_completeness(user: User) -> int:
+    score = 15 if user.full_name else 0
+    if user.profile:
+        if user.profile.target_role:
+            score += 10
+        if user.profile.headline or user.profile.bio:
+            score += 10
+    d = user.dossier
+    if d:
+        if d.photo_filename:
+            score += 10
+        if d.skills:
+            score += 15
+        if d.education:
+            score += 10
+        if d.experience:
+            score += 10
+        if d.projects:
+            score += 10
+        if d.certifications or d.achievements:
+            score += 10
+    return min(score, 100)
+
+
+def _upsert_dossier(db: Session, user_id: str, d_in: CandidateDossierInput | None) -> CandidateDossier:
+    dossier = db.query(CandidateDossier).filter(CandidateDossier.user_id == user_id).first()
+    if not dossier:
+        dossier = CandidateDossier(user_id=user_id)
+        db.add(dossier)
+        db.flush()
+    if not d_in:
+        return dossier
+
+    for field in ("phone", "location", "linkedin_url", "github_url", "portfolio_url", "career_goal"):
+        val = getattr(d_in, field)
+        if val is not None:
+            setattr(dossier, field, val.strip() or None)
+    dossier.skills = [s.strip() for s in d_in.skills if s.strip()][:50]
+    dossier.education = [e.model_dump() for e in d_in.education if e.degree.strip() or e.institution.strip()]
+    dossier.experience = [e.model_dump() for e in d_in.experience if e.role.strip() or e.company.strip()]
+    dossier.projects = [p.model_dump() for p in d_in.projects if p.name.strip() or p.description.strip()]
+    dossier.certifications = [c.model_dump() for c in d_in.certifications if c.name.strip()]
+    dossier.achievements = [a.strip() for a in d_in.achievements if a.strip()][:20]
+    dossier.languages_spoken = [lang.strip() for lang in d_in.languages_spoken if lang.strip()][:12]
+    if d_in.extras:
+        dossier.extras = dict(d_in.extras)
+    return dossier
+
 
 def _serialize_user(user: User) -> UserResponse:
+    d = user.dossier
+    settings = get_settings()
+    photo_url = (
+        f"{settings.API_V1_PREFIX}/auth/photos/{user.id}/{d.photo_filename}"
+        if d and d.photo_filename
+        else None
+    )
     return UserResponse(
         id=user.id,
         email=user.email,
@@ -54,6 +117,28 @@ def _serialize_user(user: User) -> UserResponse:
                 "bio": user.profile.bio,
                 "weak_skills": user.profile.weak_skills,
                 "recommended_prep": user.profile.recommended_prep,
+                "photo_url": photo_url,
+                "completeness_score": _dossier_completeness(user),
+                "dossier": (
+                    {
+                        "phone": d.phone,
+                        "location": d.location,
+                        "linkedin_url": d.linkedin_url,
+                        "github_url": d.github_url,
+                        "portfolio_url": d.portfolio_url,
+                        "career_goal": d.career_goal,
+                        "skills": d.skills,
+                        "education": d.education,
+                        "experience": d.experience,
+                        "projects": d.projects,
+                        "certifications": d.certifications,
+                        "achievements": d.achievements,
+                        "languages_spoken": d.languages_spoken,
+                        "extras": d.extras,
+                    }
+                    if d
+                    else None
+                ),
             }
             if user.profile
             else None
@@ -115,8 +200,19 @@ def register(payload: RegisterRequest, request: Request, db: Session = Depends(g
     db.add(user)
     db.flush()
 
-    db.add(CandidateProfile(user_id=user.id, target_role=payload.target_role))
-    db.add(UserPreferences(user_id=user.id))
+    db.add(
+        CandidateProfile(
+            user_id=user.id,
+            headline=payload.headline,
+            target_role=payload.target_role,
+            target_company=payload.target_company,
+            experience_years=payload.experience_years,
+            preferred_language=payload.preferred_language,
+            bio=payload.bio,
+        )
+    )
+    _upsert_dossier(db, user.id, payload.dossier)
+    db.add(UserPreferences(user_id=user.id, default_language=payload.preferred_language))
     db.commit()
     db.refresh(user)
 
@@ -252,9 +348,87 @@ def update_profile(
         val = getattr(payload, field)
         if val is not None:
             setattr(profile, field, val)
+    if payload.dossier is not None:
+        _upsert_dossier(db, current_user.id, payload.dossier)
     db.commit()
     db.refresh(current_user)
     return _serialize_user(current_user)
+
+
+@router.post("/preview-resume")
+async def preview_resume_for_signup(
+    request: Request,
+    file: UploadFile = File(...),
+):
+    """Parse a PDF/DOCX resume before or during signup to auto-populate structured profile fields."""
+    auth_rate_limiter.check(request)
+    if not file.filename or "." not in file.filename:
+        raise HTTPException(status_code=400, detail="Valid PDF or DOCX file required.")
+    ext = file.filename.rsplit(".", 1)[-1].lower()
+    if ext not in {"pdf", "docx"}:
+        raise HTTPException(status_code=400, detail="Only PDF and DOCX resumes are supported.")
+
+    settings = get_settings()
+    content = await file.read()
+    if len(content) > settings.MAX_RESUME_SIZE_MB * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Resume exceeds maximum allowed size.")
+
+    tmp_dir = Path(settings.UPLOAD_DIR) / "_preview"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    tmp_file = tmp_dir / f"{uuid.uuid4()}.{ext}"
+    tmp_file.write_bytes(content)
+    try:
+        raw_text = extract_text_from_file(tmp_file, ext)
+        parsed_data, completeness = analyze_resume_text(raw_text)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Could not parse resume: {exc}") from exc
+    finally:
+        tmp_file.unlink(missing_ok=True)
+
+    return {"parsed_data": parsed_data, "completeness_score": completeness}
+
+
+@router.post("/me/photo", response_model=UserResponse)
+async def upload_profile_photo(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not file.filename or "." not in file.filename:
+        raise HTTPException(status_code=400, detail="Valid JPG, PNG, or WebP photo required.")
+    ext = file.filename.rsplit(".", 1)[-1].lower()
+    if ext not in ALLOWED_PHOTO_EXT:
+        raise HTTPException(status_code=400, detail="Only JPG, PNG, and WebP photos are supported.")
+
+    content = await file.read()
+    if len(content) > 3 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Profile photo must be under 3 MB.")
+
+    settings = get_settings()
+    photo_dir = Path(settings.UPLOAD_DIR) / "photos" / current_user.id
+    photo_dir.mkdir(parents=True, exist_ok=True)
+    for old in photo_dir.glob("*"):
+        old.unlink(missing_ok=True)
+
+    filename = f"{uuid.uuid4()}.{ext}"
+    (photo_dir / filename).write_bytes(content)
+
+    dossier = _upsert_dossier(db, current_user.id, None)
+    dossier.photo_filename = filename
+    db.commit()
+    db.refresh(current_user)
+    return _serialize_user(current_user)
+
+
+@router.get("/photos/{user_id}/{filename}")
+def get_profile_photo(user_id: str, filename: str):
+    if ".." in user_id or "/" in user_id or ".." in filename or "/" in filename:
+        raise HTTPException(status_code=400, detail="Invalid photo path.")
+    settings = get_settings()
+    path = Path(settings.UPLOAD_DIR) / "photos" / user_id / filename
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Photo not found.")
+    return FileResponse(path)
 
 
 @router.patch("/preferences", response_model=UserResponse)

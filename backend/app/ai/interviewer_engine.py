@@ -94,16 +94,70 @@ def build_interviewer_system_prompt(
     role_title = interviewer.role_title if interviewer else "Senior Interviewer"
     personality = session.personality or (interviewer.personality if interviewer else "professional")
 
-    resume_block = "No resume uploaded."
+    resume_block = "No uploaded resume file."
     if resume and resume.parsed_data:
         skills = ", ".join(resume.parsed_data.get("skills", [])[:20])
-        projects = " | ".join(resume.parsed_data.get("projects", [])[:4])
-        experience = " | ".join(resume.parsed_data.get("experience", [])[:4])
+        projects = " | ".join(resume.parsed_data.get("projects", [])[:5])
+        experience = " | ".join(resume.parsed_data.get("experience", [])[:5])
+        certs = " | ".join(resume.parsed_data.get("certifications", [])[:5])
+        edu = " | ".join(resume.parsed_data.get("education", [])[:4])
         resume_block = (
-            f"Candidate Resume Skills: {skills or 'Not listed'}\n"
-            f"Candidate Projects: {projects or 'Not listed'}\n"
-            f"Candidate Experience: {experience or 'Not listed'}"
+            f"Resume Skills: {skills or 'Not listed'}\n"
+            f"Resume Education: {edu or 'Not listed'}\n"
+            f"Resume Projects: {projects or 'Not listed'}\n"
+            f"Resume Experience/Internships: {experience or 'Not listed'}\n"
+            f"Resume Certifications: {certs or 'Not listed'}"
         )
+
+    dossier_block = "No extended candidate dossier saved."
+    cand = getattr(session, "user", None)
+    if cand:
+        prof = getattr(cand, "profile", None)
+        d = getattr(cand, "dossier", None)
+        parts: list[str] = [f"Candidate Name: {cand.full_name}"]
+        if prof:
+            if prof.headline:
+                parts.append(f"Headline: {prof.headline}")
+            if prof.experience_years:
+                parts.append(f"Years of Experience: {prof.experience_years}")
+            if prof.bio:
+                parts.append(f"Summary / Bio: {prof.bio[:400]}")
+        if d:
+            if d.location:
+                parts.append(f"Location: {d.location}")
+            if d.career_goal:
+                parts.append(f"Career Goal: {d.career_goal[:300]}")
+            if d.skills:
+                parts.append(f"Profile Skills: {', '.join(d.skills[:30])}")
+            if d.education:
+                edu_str = "; ".join(
+                    f"{e.get('degree', '')} in {e.get('field_of_study', '')} at {e.get('institution', '')} ({e.get('year', '')} {e.get('grade', '')})".strip()
+                    for e in d.education[:4]
+                )
+                parts.append(f"Education: {edu_str}")
+            if d.experience:
+                exp_str = "; ".join(
+                    f"[{e.get('kind', 'Experience')}] {e.get('role', '')} at {e.get('company', '')} ({e.get('duration', '')}): {e.get('highlights', '')[:180]}"
+                    for e in d.experience[:5]
+                )
+                parts.append(f"Work & Internships: {exp_str}")
+            if d.projects:
+                proj_str = "; ".join(
+                    f"{p.get('name', '')} [{p.get('tech_stack', '')}]: {p.get('description', '')[:180]}"
+                    for p in d.projects[:5]
+                )
+                parts.append(f"Candidate Projects: {proj_str}")
+            if d.certifications:
+                cert_str = "; ".join(
+                    f"{c.get('name', '')} ({c.get('issuer', '')} {c.get('year', '')})".strip()
+                    for c in d.certifications[:6]
+                )
+                parts.append(f"Certifications: {cert_str}")
+            if d.achievements:
+                parts.append(f"Achievements & Awards: {' | '.join(d.achievements[:6])}")
+            if d.languages_spoken:
+                parts.append(f"Languages Spoken: {', '.join(d.languages_spoken)}")
+        dossier_block = "\n   ".join(parts)
 
     jd_block = "No specific job description attached."
     if jd:
@@ -116,7 +170,7 @@ def build_interviewer_system_prompt(
         f"1. Clearly identify yourself as an AI-generated interviewer in your opening greeting.\n"
         f"2. Never claim to be a real human being or simulate a real living person's identity.\n"
         f"3. Speak naturally, concisely (2-4 sentences per turn unless explaining a coding/architecture problem), and stay respectful.\n"
-        f"4. Listen carefully to the candidate's actual answer. Ask specific, contextual follow-up and cross-questions grounded in what they just said—do not repeat questions already asked.\n"
+        f"4. Listen carefully to the candidate's actual answer. Ask specific, contextual follow-up and cross-questions grounded in what they just said AND their saved Projects, Education, Certifications, Experience/Internships, and Skills—do not repeat questions already asked.\n"
         f"5. Adapt difficulty dynamically: escalate depth if the candidate answers strongly, or scaffold with a clearer angle if they struggle.\n"
         f"6. Interview Configuration:\n"
         f"   - Mode: {session.interview_mode}\n"
@@ -125,8 +179,9 @@ def build_interviewer_system_prompt(
         f"   - Target Role: {session.target_role or 'Software / Technology Professional'}\n"
         f"   - Company Template: {session.company_name or 'Standard Corporate'}\n"
         f"   - Interviewer Style / Personality: {personality}\n"
-        f"7. {resume_block}\n"
-        f"8. {jd_block}\n"
+        f"7. CANDIDATE FULL PROFILE (USE FOR PERSONALIZED QUESTIONS):\n   {dossier_block}\n"
+        f"8. UPLOADED RESUME EXTRACT:\n   {resume_block}\n"
+        f"9. TARGET JOB DESCRIPTION:\n   {jd_block}\n"
         f"Note: If referencing a company template, treat it purely as practice preparation—never claim questions are confidential or officially endorsed."
     )
 
