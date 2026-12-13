@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from typing import Any
 
 from google import genai
@@ -12,6 +13,74 @@ from app.core.config import get_settings
 from app.models.entities import Interviewer, InterviewSession, JobDescription, Resume
 
 logger = logging.getLogger(__name__)
+_openai_quota_blocked_until: float = 0.0
+
+
+def _can_try_openai(api_key: str) -> bool:
+    return bool(api_key.strip()) and time.monotonic() >= _openai_quota_blocked_until
+
+
+def _note_openai_failure(exc: Exception) -> None:
+    global _openai_quota_blocked_until
+    msg = str(exc).lower()
+    if "429" in msg or "insufficient_quota" in msg or "credit_balance_exhausted" in msg:
+        _openai_quota_blocked_until = time.monotonic() + 600.0
+
+
+async def generate_structured_json(
+    prompt: str,
+    system_instruction: str = "Respond ONLY with valid JSON.",
+    temperature: float = 0.4,
+    max_tokens: int = 900,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Shared OpenAI -> Gemini JSON generator used across evaluation, coaching, and drills."""
+    settings = get_settings()
+    if not settings.OPENAI_API_KEY.strip() and not settings.GEMINI_API_KEY.strip():
+        return None, "No LLM API key configured (OPENAI_API_KEY or GEMINI_API_KEY)."
+
+    raw_json = ""
+    if _can_try_openai(settings.OPENAI_API_KEY):
+        try:
+            client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
+            resp = await client.chat.completions.create(
+                model=settings.OPENAI_MODEL,
+                messages=[
+                    {"role": "system", "content": system_instruction},
+                    {"role": "user", "content": prompt},
+                ],
+                response_format={"type": "json_object"},
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+            raw_json = resp.choices[0].message.content or ""
+        except Exception as exc:
+            _note_openai_failure(exc)
+            logger.warning("OpenAI JSON generation failed, checking Gemini fallback: %s", exc)
+            if not settings.GEMINI_API_KEY.strip():
+                return None, f"OpenAI API error: {exc}"
+
+    if not raw_json and settings.GEMINI_API_KEY.strip():
+        try:
+            client = genai.Client(api_key=settings.GEMINI_API_KEY)
+            resp = await client.aio.models.generate_content(
+                model=settings.GEMINI_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    response_mime_type="application/json",
+                    temperature=temperature,
+                    max_output_tokens=max_tokens,
+                ),
+            )
+            raw_json = resp.text or "{}"
+        except Exception as exc:
+            logger.exception("Gemini JSON generation failed: %s", exc)
+            return None, f"Gemini API error: {exc}"
+
+    try:
+        return json.loads(raw_json), None
+    except json.JSONDecodeError as exc:
+        return None, f"Invalid JSON returned by LLM: {exc}"
 
 
 def build_interviewer_system_prompt(
@@ -91,7 +160,7 @@ async def generate_ai_turn(
         )
 
     openai_err: str | None = None
-    if settings.OPENAI_API_KEY.strip():
+    if _can_try_openai(settings.OPENAI_API_KEY):
         try:
             client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
             resp = await client.chat.completions.create(
@@ -108,6 +177,7 @@ async def generate_ai_turn(
                 "error": None,
             }
         except Exception as exc:
+            _note_openai_failure(exc)
             logger.warning("OpenAI generation failed, checking Gemini fallback: %s", exc)
             openai_err = f"OpenAI API error: {exc}"
             if not settings.GEMINI_API_KEY.strip():
@@ -169,7 +239,6 @@ async def generate_interview_evaluation(
     Uses configured LLM; if unconfigured, returns an explicit transparent error state
     unless transcript is empty.
     """
-    settings = get_settings()
     if not transcripts:
         return {
             "configured": True,
@@ -191,38 +260,31 @@ async def generate_interview_evaluation(
         f"TRANSCRIPT:\n{transcript_text[:12000]}"
     )
 
-    raw_json = ""
-    if settings.OPENAI_API_KEY.strip():
-        try:
-            client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
-            resp = await client.chat.completions.create(
-                model=settings.OPENAI_MODEL,
-                messages=[{"role": "user", "content": rubric_prompt}],
-                response_format={"type": "json_object"},
-                temperature=0.3,
-            )
-            raw_json = resp.choices[0].message.content or ""
-        except Exception as exc:
-            logger.warning("OpenAI evaluation failed, falling back to Gemini: %s", exc)
-            if not settings.GEMINI_API_KEY.strip():
-                return {"configured": True, "error": f"OpenAI API error: {exc}"}
-
-    if not raw_json and settings.GEMINI_API_KEY.strip():
-        client = genai.Client(api_key=settings.GEMINI_API_KEY)
-        resp = await client.aio.models.generate_content(
-            model=settings.GEMINI_MODEL,
-            contents=rubric_prompt,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                temperature=0.3,
-            ),
-        )
-        raw_json = resp.text or "{}"
-    elif not raw_json:
-        return {
-            "configured": False,
-            "error": "No LLM API key configured (OPENAI_API_KEY or GEMINI_API_KEY) to compute AI evaluation.",
-        }
-
-    parsed = json.loads(raw_json)
+    parsed, err = await generate_structured_json(rubric_prompt, temperature=0.3, max_tokens=1100)
+    if err or not parsed:
+        configured = not (err or "").startswith("No LLM API key")
+        return {"configured": configured, "error": err or "Evaluation failed."}
     return {"configured": True, "evaluation": parsed, "error": None}
+
+
+async def generate_coach_hint(
+    session: InterviewSession,
+    latest_question: str,
+    draft_text: str = "",
+) -> dict[str, Any]:
+    """Generate a concise tactical hint without spoiling the verbatim interview answer."""
+    prompt = (
+        "You are a silent executive interview whisper-coach helping a candidate mid-interview. "
+        "Give a crisp tactical hint—never write a full script for them to read verbatim. "
+        "Return ONLY valid JSON with keys: "
+        "framework (string, e.g. 'STAR', 'Trade-Off Matrix', or 'Complexity First'), "
+        "key_angles (array of 3 short bullet strings), "
+        "caution (string: 1 common pitfall to avoid).\n"
+        f"Interview Mode: {session.interview_mode} | Role: {session.target_role or 'Engineer'}\n"
+        f"Latest Interviewer Question: {latest_question[:1000]}\n"
+        f"Candidate Draft Notes So Far: {draft_text[:1000] or '(none yet)'}"
+    )
+    parsed, err = await generate_structured_json(prompt, temperature=0.4, max_tokens=420)
+    if err or not parsed:
+        return {"configured": False, "error": err or "Could not generate hint."}
+    return {"configured": True, **parsed}

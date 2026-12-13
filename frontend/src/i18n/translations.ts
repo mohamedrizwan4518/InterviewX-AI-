@@ -12,6 +12,7 @@ export const TRANSLATIONS: Record<
     ctaExplore: string;
     dashboard: string;
     analytics: string;
+    arena: string;
     coach: string;
     freePlan: string;
     signOut: string;
@@ -31,6 +32,7 @@ export const TRANSLATIONS: Record<
     ctaExplore: "Explore Features",
     dashboard: "Dashboard",
     analytics: "Analytics",
+    arena: "AI Arena",
     coach: "Career Coach",
     freePlan: "Free Plan",
     signOut: "Sign Out",
@@ -50,6 +52,7 @@ export const TRANSLATIONS: Record<
     ctaExplore: "அம்சங்களைப் பார்க்க",
     dashboard: "முகப்பு",
     analytics: "பகுப்பாய்வு",
+    arena: "பயிற்சி அரங்கம்",
     coach: "தொழில் வழிகாட்டி",
     freePlan: "இலவச திட்டம்",
     signOut: "வெளியேறு",
@@ -69,6 +72,7 @@ export const TRANSLATIONS: Record<
     ctaExplore: "फीचर्स देखें",
     dashboard: "डैशबोर्ड",
     analytics: "एनालिटिक्स",
+    arena: "AI अखाड़ा",
     coach: "करियर कोच",
     freePlan: "मुफ़्त प्लान",
     signOut: "लॉग आउट",

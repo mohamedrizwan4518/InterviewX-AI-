@@ -18,7 +18,9 @@ import {
   Upload,
   UserCheck,
   Video,
+  Volume2,
   X,
+  Zap,
 } from "lucide-react";
 import { Navbar } from "../components/Navbar";
 import { api } from "../services/api";
@@ -38,6 +40,8 @@ export function DashboardPage() {
   const [showNewModal, setShowNewModal] = useState(false);
   const [showJdModal, setShowJdModal] = useState(false);
   const [uploadError, setUploadError] = useState("");
+  const [rosterTrack, setRosterTrack] = useState<"all" | "engineering" | "hr_pm">("all");
+  const [speakingSlug, setSpeakingSlug] = useState<string | null>(null);
 
   // New Interview Form State
   const [title, setTitle] = useState("Full-Stack & AI Systems Mock Interview");
@@ -180,6 +184,13 @@ export function DashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/arena"
+              className="inline-flex items-center gap-2 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-2.5 text-xs sm:text-sm font-semibold accent-text hover:bg-amber-500/20 transition-colors"
+            >
+              <Zap className="h-4 w-4" />
+              60s AI Arena
+            </Link>
             <button
               onClick={() => setShowJdModal(true)}
               className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-inset px-4 py-2.5 text-xs sm:text-sm font-medium text-[#FAF8F5] hover:border-amber-400/40 transition-colors"
@@ -289,19 +300,40 @@ export function DashboardPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
               <div>
                 <p className="font-mono text-[11px] uppercase tracking-widest accent-text">
-                  Live Photorealistic Video Roster
+                  Live Photorealistic Video Roster ({interviewers.length} Corporate Hosts)
                 </p>
                 <h2 className="font-display text-lg font-bold text-[#FAF8F5]">
                   Choose Your AI-Generated Interviewer
                 </h2>
               </div>
-              <span className="text-xs text-slate-400">
-                Click any interviewer below to launch a live video room
-              </span>
+              <div className="inline-flex rounded-xl border border-white/[0.1] bg-inset p-1 text-xs">
+                {[
+                  ["all", `All (${interviewers.length})`],
+                  ["engineering", "Tech, AI & Cloud"],
+                  ["hr_pm", "HR, Leadership & PM"],
+                ].map(([k, label]) => (
+                  <button
+                    key={k}
+                    onClick={() => setRosterTrack(k as typeof rosterTrack)}
+                    className={`rounded-lg px-3 py-1.5 font-semibold transition-colors ${
+                      rosterTrack === k ? "accent-pill" : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {interviewers.map((person) => (
+              {interviewers
+                .filter((person) => {
+                  if (rosterTrack === "all") return true;
+                  const role = `${person.role_title} ${person.specialty}`.toLowerCase();
+                  const isHrPm = /hr|product|hiring|recruiter|manager/.test(role) && !/engineering manager/.test(role);
+                  return rosterTrack === "hr_pm" ? isHrPm : !isHrPm;
+                })
+                .map((person) => (
                 <motion.div
                   key={person.id}
                   whileHover={{ y: -4 }}
@@ -325,7 +357,7 @@ export function DashboardPage() {
                           Live WebRTC Avatar
                         </div>
                       )}
-                      <span className="accent-pill absolute top-2.5 left-2.5 rounded px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm">
+                      <span className="absolute top-2.5 left-2.5 rounded bg-black/80 border border-white/15 px-2 py-0.5 text-[10px] font-semibold accent-text backdrop-blur-sm">
                         AI-Generated
                       </span>
                       <span className="absolute top-2.5 right-2.5 rounded bg-black/75 border border-white/10 px-2 py-0.5 font-mono text-[10px] text-[#FAF8F5]">
@@ -333,8 +365,35 @@ export function DashboardPage() {
                       </span>
                     </div>
                     <div className="p-4">
-                      <h3 className="font-display text-sm font-bold text-[#FAF8F5]">{person.name}</h3>
-                      <p className="text-xs accent-text">{person.role_title}</p>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <h3 className="font-display text-sm font-bold text-[#FAF8F5]">{person.name}</h3>
+                          <p className="text-xs accent-text">{person.role_title}</p>
+                        </div>
+                        <button
+                          type="button"
+                          title="Audition Voice Greeting"
+                          onClick={() => {
+                            if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+                            window.speechSynthesis.cancel();
+                            const u = new SpeechSynthesisUtterance(
+                              `Hello, I am ${person.name.replace(" (AI)", "")}, your AI-generated ${person.role_title}. Let's walk through your architecture and leadership impact today.`
+                            );
+                            u.pitch = person.gender_presentation === "female" ? 1.08 : 0.92;
+                            u.onend = () => setSpeakingSlug(null);
+                            setSpeakingSlug(person.slug);
+                            window.speechSynthesis.speak(u);
+                          }}
+                          className={`rounded-lg border px-2 py-1 text-[10px] font-semibold inline-flex items-center gap-1 transition ${
+                            speakingSlug === person.slug
+                              ? "accent-pill"
+                              : "border-white/[0.1] bg-black/30 text-slate-300 hover:border-amber-400/40"
+                          }`}
+                        >
+                          <Volume2 className="h-3 w-3" />
+                          {speakingSlug === person.slug ? "Speaking" : "Voice"}
+                        </button>
+                      </div>
                       <p className="mt-1.5 text-[11px] text-slate-300 line-clamp-2">
                         {person.specialty}
                       </p>

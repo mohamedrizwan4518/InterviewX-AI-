@@ -137,7 +137,7 @@ def test_resume_upload_jd_and_interview_ws(client: TestClient, tmp_path: Path):
     # List interviewers & companies
     interviewers = client.get("/api/v1/interviewers")
     assert interviewers.status_code == 200
-    assert len(interviewers.json()) == 6
+    assert len(interviewers.json()) == 12
     assert all(i["is_ai_generated"] is True for i in interviewers.json())
 
     companies = client.get("/api/v1/companies")
@@ -404,3 +404,93 @@ def test_isolated_code_sandbox_and_panel_orchestrator():
         )
         assert py_res.status_code == 200
         assert py_res.json()["passed_count"] == 1
+
+
+def test_expanded_interviewer_roster_arena_and_hints(client: TestClient):
+    hosts = client.get("/api/v1/interviewers")
+    assert hosts.status_code == 200
+    slugs = {h["slug"] for h in hosts.json()}
+    assert len(slugs) >= 12
+    assert {"ryan-park-cloud", "kenji-sato-ai", "nadia-kapoor-vp", "sophia-lin-pm", "maya-wu-campus", "amara-brooks-fe"}.issubset(slugs)
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "arena_user@interviewx.ai",
+            "full_name": "Neha Kulkarni",
+            "password": "StrongPassword123!",
+        },
+    )
+    assert reg.status_code == 201
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    sess = client.post(
+        "/api/v1/interviews",
+        headers=headers,
+        json={"title": "Cloud Architecture Mock", "interview_mode": "system_design", "interviewer_slug": "ryan-park-cloud"},
+    )
+    assert sess.status_code == 201
+    sid = sess.json()["id"]
+
+    with patch(
+        "app.ai.interviewer_engine.generate_structured_json",
+        new=AsyncMock(
+            return_value=(
+                {"framework": "Trade-Off Matrix", "key_angles": ["Multi-AZ failover", "RTO/RPO", "IAM scope"], "caution": "Avoid hand-waving DNS TTLs."},
+                None,
+            )
+        ),
+    ):
+        hint = client.post(f"/api/v1/interviews/{sid}/coach-hint", headers=headers, json={"draft_text": "Active-passive RDS"})
+        assert hint.status_code == 200
+        assert hint.json()["configured"] is True
+        assert hint.json()["framework"] == "Trade-Off Matrix"
+
+    with patch(
+        "app.api.coach.generate_structured_json",
+        new=AsyncMock(
+            side_effect=[
+                ({"question": "Explain circuit breakers vs retries.", "target_signals": ["Jitter", "Cascade prevention", "Half-open state"], "time_limit_seconds": 60}, None),
+                ({"score": 88, "strengths": ["Clear cascading prevention"], "missing_signals": ["Exponential backoff with jitter"], "executive_rewrite": "I combine bounded retries with jitter and fail-fast circuit breakers.", "delivery_tip": "Lead with the failure mode first."}, None),
+                ({"hook_line": "Cut p99 latency by 48%.", "polished_pitch": "When our payment cache saturated, I partitioned hot keys and reduced p99 latency by 48%."}, None),
+            ]
+        ),
+    ):
+        dq = client.post("/api/v1/coach/drill/question", headers=headers, json={"topic": "System Design", "difficulty": "intermediate"})
+        assert dq.status_code == 200
+        assert dq.json()["time_limit_seconds"] == 60
+
+        de = client.post(
+            "/api/v1/coach/drill/evaluate",
+            headers=headers,
+            json={"topic": "System Design", "question": dq.json()["question"], "answer": "Circuit breakers stop retry storms.", "elapsed_seconds": 30},
+        )
+        assert de.status_code == 200
+        assert de.json()["score"] == 88
+
+        story = client.post(
+            "/api/v1/coach/star-stories",
+            headers=headers,
+            json={
+                "title": "Redis Hot-Key Fix",
+                "competency": "Ownership & Impact",
+                "situation": "Black Friday cache saturation",
+                "task": "Stabilize p99 under 50ms",
+                "action": "Added client-side L1 cache + consistent hashing",
+                "result": "Reduced p99 by 48%",
+                "polish_with_ai": True,
+            },
+        )
+        assert story.status_code == 200
+        stories = story.json()["stories"]
+        assert len(stories) == 1
+        story_id = stories[0]["id"]
+        assert stories[0]["hook_line"] == "Cut p99 latency by 48%."
+
+        listed = client.get("/api/v1/coach/star-stories", headers=headers)
+        assert listed.status_code == 200
+        assert len(listed.json()["stories"]) == 1
+
+        deleted = client.delete(f"/api/v1/coach/star-stories/{story_id}", headers=headers)
+        assert deleted.status_code == 200
+        assert deleted.json()["stories"] == []

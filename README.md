@@ -193,19 +193,19 @@ flowchart TD
 
 <div align="center">
 
-### 🏠 Enterprise Landing Page
+### 🏠 Executive Landing Studio (Themes 4, 6 & 10)
 
 <img src="docs/screenshots/01-landing-hero.png" alt="InterviewX AI Landing Hero" width="95%"/>
 
-*Dark navy enterprise landing page with multilingual switcher (`English` / `தமிழ்` / `हिन्दी`).*
+*Executive Boardroom Navy & Gold / Carbon & Amber / Espresso & Copper studio with live theme switcher, adaptive depth preview, and multilingual UI (`English` / `தமிழ்` / `हिन्दी`).*
 
 <br>
 
-### 🎥 Interactive Meeting Workspace Preview
+### 🎥 12 Photorealistic Corporate AI Interviewers
 
-<img src="docs/screenshots/02-landing-workspace.png" alt="InterviewX AI Workspace Preview" width="95%"/>
+<img src="docs/screenshots/02-landing-workspace.png" alt="InterviewX AI 12 Photorealistic Interviewers" width="95%"/>
 
-*Teams & Google Meet inspired layout previewing live cross-questioning and transcript sync.*
+*Filterable roster of 12 verified photorealistic corporate AI interviewers across Engineering, AI/ML, Cloud Security, Product, and HR—with instant voice greeting audition.*
 
 <br>
 
@@ -213,15 +213,23 @@ flowchart TD
 
 <img src="docs/screenshots/03-candidate-dashboard.png" alt="InterviewX AI Candidate Dashboard" width="95%"/>
 
-*Live provider status indicators, KPI scorecards, progress chart, resume completeness, and JD skill-gap analysis.*
+*KPI scorecards, live video interviewer launcher, progress graphs, resume completeness, JD skill-gap analysis, and one-click Arena launch.*
 
 <br>
 
-### 💻 Live Interview Room + Panel Mode + Monaco Coding Studio
+### 💻 Live Interview Room + Telemetry HUD + Monaco Coding Studio
 
 <img src="docs/screenshots/04-interview-room-coding.png" alt="InterviewX AI Live Interview Room and Coding Studio" width="95%"/>
 
-*Real-time interview room with AI-generated disclosure, 4-agent Panel tiles, isolated code sandbox (`Python`, `JS`, `Java`, `C++`, `SQL`), and live transcript sidebar.*
+*Real-time interview room with STAR Telemetry HUD, silent Whisper Coach hints, 4-agent Panel tiles, isolated code sandbox (`Python`, `JS`, `Java`, `C++`, `SQL`), and live transcript sidebar.*
+
+<br>
+
+### ⚡ AI Readiness Arena (60s Pressure Drill & STAR Story Bank)
+
+<img src="docs/screenshots/06-ai-arena.png" alt="InterviewX AI Readiness Arena" width="95%"/>
+
+*High-intensity 60-second rapid-fire interview drill with voice dictation, instant Executive Rewrites, and an AI-polished STAR behavioral story bank.*
 
 <br>
 

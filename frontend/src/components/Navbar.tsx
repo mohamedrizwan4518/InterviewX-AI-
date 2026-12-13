@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LogOut,
   Settings,
+  Zap,
 } from "lucide-react";
 import { TRANSLATIONS, type UiLanguage } from "../i18n/translations";
 import { useAuthStore } from "../stores/authStore";
@@ -129,6 +130,13 @@ export function Navbar() {
               >
                 <BarChart3 className="h-3.5 w-3.5 accent-text" />
                 {t.analytics}
+              </Link>
+              <Link
+                to="/arena"
+                className="hidden md:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-slate-300 hover:text-white hover:bg-white/[0.05] transition-colors"
+              >
+                <Zap className="h-3.5 w-3.5 accent-text" />
+                {t.arena}
               </Link>
               <Link
                 to="/coach"

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.ai.interviewer_engine import (
     build_interviewer_system_prompt,
     generate_ai_turn,
+    generate_coach_hint,
     generate_interview_evaluation,
 )
 from app.core.config import get_settings
@@ -28,6 +29,7 @@ from app.models.entities import (
 )
 from app.schemas.interview import (
     AvatarSessionResponse,
+    CoachHintRequest,
     EvaluationOut,
     InterviewCreateRequest,
     InterviewerOut,
@@ -53,6 +55,12 @@ DEFAULT_REPLICA_MAP = {
     "elena-rostova-hr": "rc8992fe8e8e",
     "priya-nair-tech": "ra60269d91d3",
     "claire-bennett-hm": "r042bf0ddb46",
+    "ryan-park-cloud": "r8495a788aa1",
+    "kenji-sato-ai": "r79996137c01",
+    "nadia-kapoor-vp": "r8fbdfb197a8",
+    "sophia-lin-pm": "r12de861fc9f",
+    "maya-wu-campus": "r1ce7f5b22d4",
+    "amara-brooks-fe": "r1be256ed5f2",
 }
 
 
@@ -480,6 +488,27 @@ def get_evaluation(
     if not session.evaluation:
         raise HTTPException(status_code=404, detail="Evaluation not generated yet.")
     return session.evaluation
+
+
+@router.post("/interviews/{session_id}/coach-hint")
+async def get_live_coach_hint(
+    session_id: str,
+    payload: CoachHintRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    session = _get_owned_session(db, session_id, current_user.id)
+    latest_q = (
+        db.query(TranscriptEntry)
+        .filter(
+            TranscriptEntry.session_id == session.id,
+            TranscriptEntry.speaker_type == "ai_interviewer",
+        )
+        .order_by(TranscriptEntry.created_at.desc())
+        .first()
+    )
+    q_text = latest_q.text if latest_q else f"Opening {session.interview_mode} question for {session.target_role or 'Engineer'}"
+    return await generate_coach_hint(session, q_text, payload.draft_text)
 
 
 def _get_owned_session(db: Session, session_id: str, user_id: str) -> InterviewSession:

@@ -16,6 +16,7 @@ import {
   Terminal,
   Users,
   Video,
+  Volume2,
 } from "lucide-react";
 import { Navbar } from "../components/Navbar";
 import { TRANSLATIONS } from "../i18n/translations";
@@ -229,6 +230,8 @@ export function LandingPage() {
     "intermediate"
   );
   const [genderFilter, setGenderFilter] = useState<"all" | "female" | "male">("all");
+  const [roleTrack, setRoleTrack] = useState<"all" | "engineering" | "leadership">("all");
+  const [speakingHost, setSpeakingHost] = useState<string | null>(null);
   const [selectedCompany, setSelectedCompany] = useState(0);
   const [rubricTrack, setRubricTrack] = useState<keyof typeof RUBRIC_TRACKS>("backend");
   const [intelTab, setIntelTab] = useState<"probe" | "match">("probe");
@@ -247,9 +250,13 @@ export function LandingPage() {
   const activePreviewInterviewer =
     interviewers.find((i) => i.slug === scenario.slug) ?? interviewers[0];
 
-  const filteredInterviewers = interviewers.filter((p) =>
-    genderFilter === "all" ? true : p.gender_presentation === genderFilter
-  );
+  const filteredInterviewers = interviewers.filter((p) => {
+    if (genderFilter !== "all" && p.gender_presentation !== genderFilter) return false;
+    if (roleTrack === "all") return true;
+    const txt = `${p.role_title} ${p.specialty}`.toLowerCase();
+    const isEng = /engineer|architect|ai|ml|cloud|frontend|technical/.test(txt);
+    return roleTrack === "engineering" ? isEng : !isEng;
+  });
 
   return (
     <div className="min-h-screen bg-canvas text-slate-100">
@@ -299,7 +306,7 @@ export function LandingPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/[0.08]">
                 {[
                   ["14", "Corporate Modes"],
-                  ["6", "Video Hosts"],
+                  [String(interviewers.length || 12), "Video Hosts"],
                   ["5", "Coding Runtimes"],
                   ["₹0", "Open Launch"],
                 ].map(([num, label]) => (
@@ -457,18 +464,38 @@ export function LandingPage() {
               </h2>
             </div>
 
-            <div className="inline-flex rounded-lg border border-white/[0.1] bg-inset p-1 text-xs">
-              {(["all", "female", "male"] as const).map((g) => (
-                <button
-                  key={g}
-                  onClick={() => setGenderFilter(g)}
-                  className={`rounded-md px-3.5 py-1.5 capitalize font-semibold transition-colors ${
-                    genderFilter === g ? "accent-pill" : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {g === "all" ? "All Hosts (6)" : `${g} Hosts`}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-lg border border-white/[0.1] bg-inset p-1 text-xs">
+                {[
+                  ["all", "All Disciplines"],
+                  ["engineering", "Engineering & AI"],
+                  ["leadership", "HR & Product"],
+                ].map(([id, label]) => (
+                  <button
+                    key={id}
+                    onClick={() => setRoleTrack(id as typeof roleTrack)}
+                    className={`rounded-md px-3 py-1.5 font-semibold transition-colors ${
+                      roleTrack === id ? "accent-pill" : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="inline-flex rounded-lg border border-white/[0.1] bg-inset p-1 text-xs">
+                {(["all", "female", "male"] as const).map((g) => (
+                  <button
+                    key={g}
+                    onClick={() => setGenderFilter(g)}
+                    className={`rounded-md px-3 py-1.5 capitalize font-semibold transition-colors ${
+                      genderFilter === g ? "accent-pill" : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {g === "all" ? `All (${interviewers.length || 12})` : `${g}`}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -511,8 +538,34 @@ export function LandingPage() {
                   </div>
 
                   <div className="p-5">
-                    <h3 className="font-display text-lg font-bold text-white">{person.name}</h3>
-                    <p className="text-xs font-semibold accent-text">{person.role_title}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 className="font-display text-lg font-bold text-white">{person.name}</h3>
+                        <p className="text-xs font-semibold accent-text">{person.role_title}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+                          window.speechSynthesis.cancel();
+                          const u = new SpeechSynthesisUtterance(
+                            `Welcome. I am ${person.name.replace(" (AI)", "")}, your AI-generated ${person.role_title}. Let us begin your session.`
+                          );
+                          u.pitch = person.gender_presentation === "female" ? 1.08 : 0.92;
+                          u.onend = () => setSpeakingHost(null);
+                          setSpeakingHost(person.slug);
+                          window.speechSynthesis.speak(u);
+                        }}
+                        className={`rounded-lg border px-2 py-1 text-[10px] font-semibold inline-flex items-center gap-1 transition ${
+                          speakingHost === person.slug
+                            ? "accent-pill"
+                            : "border-white/[0.1] bg-inset text-slate-300 hover:border-amber-400/40"
+                        }`}
+                      >
+                        <Volume2 className="h-3 w-3" />
+                        {speakingHost === person.slug ? "Live" : "Voice"}
+                      </button>
+                    </div>
                     <p className="mt-2.5 text-xs text-slate-300 leading-relaxed">{person.bio}</p>
                   </div>
                 </div>

@@ -139,3 +139,7 @@ class RealtimeVoiceTokenResponse(BaseModel):
 class InterviewMessageRequest(BaseModel):
     text: str = Field(min_length=1, max_length=8000)
     was_interrupted: bool = False
+
+
+class CoachHintRequest(BaseModel):
+    draft_text: str = Field(default="", max_length=4000)

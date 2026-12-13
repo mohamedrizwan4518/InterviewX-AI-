@@ -10,6 +10,7 @@ import {
   FileText,
   Hand,
   History,
+  Lightbulb,
   MessageSquare,
   Mic,
   MicOff,
@@ -97,6 +98,13 @@ export function InterviewRoomPage() {
   const [endingSession, setEndingSession] = useState(false);
   const [roundNumber, setRoundNumber] = useState(1);
   const [roundLabel, setRoundLabel] = useState("");
+  const [hintLoading, setHintLoading] = useState(false);
+  const [coachHint, setCoachHint] = useState<{
+    framework?: string;
+    key_angles?: string[];
+    caution?: string;
+    error?: string;
+  } | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -659,17 +667,29 @@ export function InterviewRoomPage() {
                 </div>
 
                 <div className="rounded-xl border border-white/[0.1] bg-canvas/90 p-4 text-left text-xs space-y-2">
-                  <p className="font-semibold text-amber-300">
-                    Photorealistic Streaming Avatar Provider Not Configured
-                  </p>
-                  <p className="text-slate-300 leading-relaxed">
-                    {avatarInfo?.message ??
-                      "Checking server avatar provider configuration..."}
-                  </p>
-                  {avatarInfo?.required_env_vars && avatarInfo.required_env_vars.length > 0 && (
-                    <p className="font-mono text-[11px] text-slate-400">
-                      Required backend .env keys: {avatarInfo.required_env_vars.join(", ")}
-                    </p>
+                  {avatarInfo === null ? (
+                    <>
+                      <p className="font-semibold accent-text flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
+                        Establishing Photorealistic WebRTC Avatar Stream...
+                      </p>
+                      <p className="text-slate-300 leading-relaxed">
+                        Provisioning live human video &amp; lip-sync room with{" "}
+                        <strong className="text-[#FAF8F5]">{session.interviewer?.name}</strong>.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-semibold text-amber-300">
+                        Photorealistic Streaming Avatar Provider Not Configured
+                      </p>
+                      <p className="text-slate-300 leading-relaxed">{avatarInfo.message}</p>
+                      {avatarInfo.required_env_vars && avatarInfo.required_env_vars.length > 0 && (
+                        <p className="font-mono text-[11px] text-slate-400">
+                          Required backend .env keys: {avatarInfo.required_env_vars.join(", ")}
+                        </p>
+                      )}
+                    </>
                   )}
                 </div>
 
@@ -838,6 +858,96 @@ export function InterviewRoomPage() {
                   placeholder="Jot down architecture notes, edge cases, or STAR bullet points..."
                   className="h-full w-full resize-none rounded-xl border border-white/[0.12] bg-canvas p-3 text-xs text-slate-200 focus:border-amber-400/50 focus:outline-none"
                 />
+              )}
+            </div>
+
+            {/* Live Answer Craft HUD & Coach Whisper Hint */}
+            <div className="border-t border-white/[0.08] px-3 py-2.5 space-y-2 bg-black/20">
+              {(() => {
+                const combined = `${draftInput} ${notes}`.toLowerCase();
+                const words = draftInput.trim() ? draftInput.trim().split(/\s+/).length : 0;
+                const estSec = Math.max(0, Math.round((words / 135) * 60));
+                const starChecks = [
+                  { k: "S", label: "Situation", hit: /\b(team|project|when|context|system|at)\b/.test(combined) },
+                  { k: "T", label: "Task", hit: /\b(goal|task|needed|responsible|target|sla)\b/.test(combined) },
+                  { k: "A", label: "Action", hit: /\b(built|designed|implemented|optimized|migrated|led|used)\b/.test(combined) },
+                  { k: "R", label: "Result", hit: /\b(%|ms|latency|reduced|improved|saved|users|uptime)\b/.test(combined) },
+                ];
+                return (
+                  <div className="flex items-center justify-between gap-2 text-[10px]">
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-slate-400">{words}w • ~{estSec}s</span>
+                      <div className="flex items-center gap-1">
+                        {starChecks.map((s) => (
+                          <span
+                            key={s.k}
+                            title={`${s.label} signal`}
+                            className={`rounded px-1.5 py-0.5 font-mono font-bold ${
+                              s.hit
+                                ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+                                : "bg-white/[0.04] text-slate-500 border border-white/[0.06]"
+                            }`}
+                          >
+                            {s.k}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={hintLoading}
+                      onClick={async () => {
+                        if (!sessionId) return;
+                        setHintLoading(true);
+                        try {
+                          const { data } = await api.post(`/interviews/${sessionId}/coach-hint`, {
+                            draft_text: `${draftInput} ${notes}`.trim(),
+                          });
+                          setCoachHint(data);
+                        } catch {
+                          setCoachHint({ error: "Could not fetch hint." });
+                        } finally {
+                          setHintLoading(false);
+                        }
+                      }}
+                      className="accent-pill inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold hover:brightness-110 disabled:opacity-50"
+                    >
+                      <Lightbulb className="h-3 w-3" />
+                      {hintLoading ? "Thinking..." : "Coach Hint"}
+                    </button>
+                  </div>
+                );
+              })()}
+
+              {coachHint && (
+                <div className="rounded-xl border border-amber-400/25 bg-canvas p-2.5 text-[11px] space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold accent-text">
+                      Whisper Coach {coachHint.framework ? `• ${coachHint.framework}` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCoachHint(null)}
+                      className="text-slate-400 hover:text-white text-[10px]"
+                    >
+                      Dismiss
+                    </button>
+                  </div>
+                  {coachHint.error ? (
+                    <p className="text-red-300">{coachHint.error}</p>
+                  ) : (
+                    <>
+                      <ul className="space-y-0.5 text-slate-200">
+                        {(coachHint.key_angles ?? []).map((a) => (
+                          <li key={a}>• {a}</li>
+                        ))}
+                      </ul>
+                      {coachHint.caution && (
+                        <p className="text-amber-300/90 pt-0.5">Avoid: {coachHint.caution}</p>
+                      )}
+                    </>
+                  )}
+                </div>
               )}
             </div>
 
