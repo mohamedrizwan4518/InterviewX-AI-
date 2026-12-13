@@ -52,7 +52,12 @@ class ExecuteResponse(BaseModel):
 
 def _run_subprocess(cmd: list[str], cwd: Path, stdin_data: str) -> tuple[str, str, int, int]:
     start = time.perf_counter()
-    env = {"PATH": os.environ.get("PATH", ""), "TEMP": str(cwd), "TMP": str(cwd)}
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "TEMP": str(cwd),
+        "TMP": str(cwd),
+        "TMPDIR": str(cwd),
+    }
     try:
         proc = subprocess.run(
             cmd,

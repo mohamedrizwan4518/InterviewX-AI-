@@ -18,7 +18,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: pytest -v
+      - run: python -m alembic upgrade head
+        env:
+          DATABASE_URL: sqlite:///./ci_alembic.db
+      - run: rm -f ci_alembic.db
+      - run: python -m pytest -v
 
   frontend-build-and-test:
     runs-on: ubuntu-latest
