@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useSpring } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -18,6 +18,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { Navbar } from "../components/Navbar";
+import { ScrollCinemaShowcase } from "../components/ScrollCinemaShowcase";
 import { TRANSLATIONS } from "../i18n/translations";
 import { api } from "../services/api";
 import { useUiStore } from "../stores/uiStore";
@@ -235,6 +236,14 @@ export function LandingPage() {
   const [selectedCompany, setSelectedCompany] = useState(0);
   const [rubricTrack, setRubricTrack] = useState<keyof typeof RUBRIC_TRACKS>("backend");
   const [intelTab, setIntelTab] = useState<"probe" | "match">("probe");
+  const [heroSpeaking, setHeroSpeaking] = useState(false);
+
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 140,
+    damping: 24,
+    restDelta: 0.001,
+  });
 
   const language = useUiStore((s) => s.language);
   const t = TRANSLATIONS[language];
@@ -261,6 +270,11 @@ export function LandingPage() {
   return (
     <div className="min-h-screen bg-canvas text-slate-100">
       <Navbar />
+      {/* Smooth Scroll Cinema Progress Ribbon */}
+      <motion.div
+        style={{ scaleX: smoothProgress, transformOrigin: "0% 50%" }}
+        className="fixed top-16 left-0 right-0 z-40 h-[3px] bg-gradient-to-r from-sky-400 via-purple-400 to-amber-400 pointer-events-none"
+      />
 
       {/* 1. Executive Editorial Hero with Interactive Live Studio */}
       <section className="relative border-b border-white/[0.08] overflow-hidden">
@@ -442,9 +456,27 @@ export function LandingPage() {
                     </motion.div>
                   </AnimatePresence>
 
-                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
                     <span>{scenario.memoryTag}</span>
-                    <span className="text-emerald-400">VAD Barge-In Active</span>
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          speakAsInterviewer(scenario.questions[heroDifficulty], {
+                            gender: activePreviewInterviewer?.gender_presentation ?? "female",
+                            slug: scenario.slug,
+                            accent: activePreviewInterviewer?.accent ?? "English",
+                            onStart: () => setHeroSpeaking(true),
+                            onEnd: () => setHeroSpeaking(false),
+                          });
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg accent-pill px-2.5 py-1 text-[11px] font-semibold hover:brightness-110 transition"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                        {heroSpeaking ? "Speaking Question..." : "Hear Question Aloud"}
+                      </button>
+                      <span className="text-emerald-400 hidden sm:inline">VAD Barge-In Active</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -452,6 +484,9 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+
+      {/* Smooth Apple-Style Scroll Cinema Reel + Interactive Labs */}
+      <ScrollCinemaShowcase interviewers={interviewers} />
 
       {/* 2. Photorealistic AI Interviewer Video Showcase with Filter */}
       <section id="interviewers" className="py-20 border-b border-white/[0.07]">

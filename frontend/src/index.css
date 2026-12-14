@@ -82,6 +82,9 @@
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
   body {
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     background-color: var(--bg-canvas);
@@ -184,6 +187,21 @@
   }
   .bg-inset {
     background-color: var(--bg-inset);
+  }
+  @keyframes kenburns-slow {
+    0% {
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+    50% {
+      transform: scale(1.06) translate3d(-0.8%, -0.8%, 0);
+    }
+    100% {
+      transform: scale(1) translate3d(0, 0, 0);
+    }
+  }
+  .animate-kenburns {
+    animation: kenburns-slow 16s ease-in-out infinite;
+    will-change: transform;
   }
 }
 
