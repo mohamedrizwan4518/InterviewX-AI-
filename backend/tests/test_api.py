@@ -723,3 +723,13 @@ def test_tavus_persona_creation_uses_interviewer_role_and_caches():
     assert sent_json["default_replica_id"] == "r9d30b0e55ac"
     assert sent_json["layers"]["tts"]["tts_engine"] == "tavus-auto"
     assert "Claire Bennett" in sent_json["system_prompt"]
+
+
+def test_database_url_normalizes_postgres_scheme():
+    from app.database.session import normalize_database_url
+
+    assert (
+        normalize_database_url("postgres://user:pass@dpg-host/aurelia")
+        == "postgresql://user:pass@dpg-host/aurelia"
+    )
+    assert normalize_database_url("sqlite:///./interviewx.db") == "sqlite:///./interviewx.db"
