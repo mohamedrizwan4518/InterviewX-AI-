@@ -37,11 +37,13 @@ function AuthShell({
       {/* Left Studio Overview */}
       <div className="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-white/[0.08] bg-inset p-10">
         <Link to="/" className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg btn-executive font-display font-extrabold text-sm">
-            IX
-          </div>
+          <img
+            src="/aurelia-logo.jpg"
+            alt="Aurelia Prep"
+            className="h-9 w-9 rounded-lg object-cover border border-amber-400/40"
+          />
           <span className="font-display text-base font-bold text-white">
-            InterviewX <span className="accent-text">AI</span>
+            Aurelia <span className="accent-text">Prep</span>
           </span>
         </Link>
 
@@ -76,10 +78,12 @@ function AuthShell({
       <div className="lg:col-span-7 flex items-center justify-center px-6 py-10">
         <div className={`w-full ${wide ? "max-w-2xl" : "max-w-md"} space-y-6`}>
           <Link to="/" className="flex lg:hidden items-center gap-2.5 mb-6">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#060911] font-display font-extrabold text-sm">
-              IX
-            </div>
-            <span className="font-display text-base font-bold text-white">InterviewX Studio</span>
+            <img
+              src="/aurelia-logo.jpg"
+              alt="Aurelia Prep"
+              className="h-8 w-8 rounded-lg object-cover border border-amber-400/40"
+            />
+            <span className="font-display text-base font-bold text-white">Aurelia Prep</span>
           </Link>
           <div>
             <h1 className="font-display text-2xl font-bold text-white">{title}</h1>
@@ -177,7 +181,7 @@ export function LoginPage() {
       </form>
 
       <p className="text-xs text-slate-400">
-        New to InterviewX Studio?{" "}
+        New to Aurelia Prep?{" "}
         <Link to="/register" className="font-semibold text-white hover:underline">
           Create Candidate Account
         </Link>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_PROFILE_DRAFT, toDossierPayload } from "./components/CandidateProfileEditor";
 import { TRANSLATIONS } from "./i18n/translations";
 import { buildInterviewWsUrl, resolveMediaUrl } from "./services/api";
+import { selectVoice } from "./utils/speechVoice";
 
 describe("API helpers & platform utilities", () => {
   it("constructs a WebSocket interview URL", () => {
@@ -54,5 +55,30 @@ describe("API helpers & platform utilities", () => {
     const baseKeys = Object.keys(TRANSLATIONS.English).sort();
     expect(Object.keys(TRANSLATIONS.Tamil).sort()).toEqual(baseKeys);
     expect(Object.keys(TRANSLATIONS.Hindi).sort()).toEqual(baseKeys);
+  });
+
+  it("assigns distinct gender-matched voices instead of defaulting every interviewer to male", () => {
+    const mockVoices = [
+      { name: "Microsoft David - English (United States)", lang: "en-US" },
+      { name: "Microsoft Zira - English (United States)", lang: "en-US" },
+      { name: "Microsoft Sonia Online (Natural) - English (United Kingdom)", lang: "en-GB" },
+      { name: "Microsoft Ryan Online (Natural) - English (United Kingdom)", lang: "en-GB" },
+    ] as unknown as SpeechSynthesisVoice[];
+
+    const femaleHost = selectVoice(mockVoices, {
+      gender: "female",
+      slug: "claire-hr",
+      accent: "British English",
+      language: "English",
+    });
+    expect(femaleHost?.name).toContain("Sonia");
+
+    const maleHost = selectVoice(mockVoices, {
+      gender: "male",
+      slug: "marcus-eng",
+      accent: "American English",
+      language: "English",
+    });
+    expect(maleHost?.name).toContain("David");
   });
 });

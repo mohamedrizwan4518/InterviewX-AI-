@@ -30,6 +30,7 @@ import {
 import { CodingStudioPanel } from "../components/CodingStudioPanel";
 import { api, buildInterviewWsUrl, resolveMediaUrl } from "../services/api";
 import { useAuthStore } from "../stores/authStore";
+import { speakAsInterviewer } from "../utils/speechVoice";
 import type {
   ConversationalState,
   InterviewEvaluation,
@@ -87,6 +88,8 @@ export function InterviewRoomPage() {
   const [notes, setNotes] = useState("");
   const [draftInput, setDraftInput] = useState("");
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [interimSpeech, setInterimSpeech] = useState("");
+  const [pendingSpoken, setPendingSpoken] = useState("");
 
   // Live conversational & connection state
   const [convState, setConvState] = useState<ConversationalState>("idle");
@@ -118,6 +121,17 @@ export function InterviewRoomPage() {
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const convStateRef = useRef<ConversationalState>("idle");
   const speakerOnRef = useRef(true);
+  const micOnRef = useRef(false);
+  const elapsedSecRef = useRef(0);
+  const ignoreRecEndRef = useRef(false);
+  const spokenBufferRef = useRef("");
+  const silenceTimerRef = useRef<number | null>(null);
+  const sessionMetaRef = useRef<{
+    gender?: string;
+    slug?: string;
+    accent?: string;
+    language?: string;
+  }>({});
 
   useEffect(() => {
     convStateRef.current = convState;
@@ -126,6 +140,14 @@ export function InterviewRoomPage() {
   useEffect(() => {
     speakerOnRef.current = speakerOn;
   }, [speakerOn]);
+
+  useEffect(() => {
+    micOnRef.current = micOn;
+  }, [micOn]);
+
+  useEffect(() => {
+    elapsedSecRef.current = elapsedSec;
+  }, [elapsedSec]);
 
   const { data: session, isLoading } = useQuery<InterviewSession>({
     queryKey: ["interview-session", sessionId],
@@ -148,6 +170,14 @@ export function InterviewRoomPage() {
   }, [sessionId]);
 
   useEffect(() => {
+    if (session) {
+      sessionMetaRef.current = {
+        gender: session.interviewer?.gender_presentation,
+        slug: session.interviewer?.slug,
+        accent: session.interviewer?.accent,
+        language: session.language,
+      };
+    }
     if (session?.interview_mode === "coding") {
       setShowCodingStudio(true);
     }
@@ -157,7 +187,7 @@ export function InterviewRoomPage() {
         .then((res) => setEvaluationReport(res.data))
         .catch(() => {});
     }
-  }, [session?.status, sessionId]);
+  }, [session, sessionId]);
 
   // Timer
   useEffect(() => {
@@ -166,26 +196,111 @@ export function InterviewRoomPage() {
     return () => window.clearInterval(id);
   }, [session]);
 
-  const speakText = useCallback((text: string) => {
-    if (!speakerOnRef.current || typeof window === "undefined" || !("speechSynthesis" in window)) {
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = 1.0;
-    utter.onend = () => {
-      setConvState("listening");
-      wsRef.current?.send(JSON.stringify({ type: "state_change", state: "listening" }));
-    };
-    window.speechSynthesis.speak(utter);
+  const resumeRecognitionIfMicOn = useCallback(() => {
+    if (!micOnRef.current || !recognitionRef.current) return;
+    ignoreRecEndRef.current = false;
+    window.setTimeout(() => {
+      if (micOnRef.current && convStateRef.current !== "speaking") {
+        try {
+          recognitionRef.current?.start();
+        } catch {
+          // Already listening
+        }
+      }
+    }, 250);
   }, []);
+
+  const speakText = useCallback(
+    (text: string) => {
+      if (!speakerOnRef.current || typeof window === "undefined" || !("speechSynthesis" in window)) {
+        setConvState("listening");
+        return;
+      }
+      if (recognitionRef.current && micOnRef.current) {
+        ignoreRecEndRef.current = true;
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // Ignore
+        }
+      }
+      speakAsInterviewer(text, {
+        ...sessionMetaRef.current,
+        onEnd: () => {
+          setConvState("listening");
+          if (wsRef.current?.readyState === WebSocket.OPEN) {
+            wsRef.current.send(JSON.stringify({ type: "state_change", state: "listening" }));
+          }
+          resumeRecognitionIfMicOn();
+        },
+      });
+    },
+    [resumeRecognitionIfMicOn]
+  );
 
   const handleInterrupt = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
-    wsRef.current?.send(JSON.stringify({ type: "interrupt" }));
-  }, []);
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: "interrupt" }));
+    }
+    setConvState("listening");
+    resumeRecognitionIfMicOn();
+  }, [resumeRecognitionIfMicOn]);
+
+  const submitCandidateAnswer = useCallback(
+    async (rawText: string, wasInterrupted = false) => {
+      const text = rawText.trim();
+      if (!text || !sessionId) return;
+
+      if (silenceTimerRef.current) {
+        window.clearTimeout(silenceTimerRef.current);
+        silenceTimerRef.current = null;
+      }
+      spokenBufferRef.current = "";
+      setPendingSpoken("");
+      setInterimSpeech("");
+
+      if (convStateRef.current === "speaking") {
+        handleInterrupt();
+      }
+
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(
+          JSON.stringify({
+            type: "candidate_utterance",
+            text,
+            timestamp_ms: elapsedSecRef.current * 1000,
+            was_interrupted: wasInterrupted,
+          })
+        );
+        return;
+      }
+
+      setConvState("thinking");
+      try {
+        const { data } = await api.post<{ reply?: string; error?: string }>(
+          `/interviews/${sessionId}/message`,
+          { text, was_interrupted: wasInterrupted }
+        );
+        const trRes = await api.get<TranscriptEntry[]>(`/interviews/${sessionId}/transcripts`);
+        setTranscripts(trRes.data);
+        if (data.reply) {
+          setLatestCaption(data.reply);
+          setConvState("speaking");
+          speakText(data.reply);
+        } else {
+          if (data.error) setProviderNotice(data.error);
+          setConvState("listening");
+        }
+      } catch {
+        setMediaError("Could not send your response to the server. Please check connection.");
+        setConvState("listening");
+      }
+    },
+    [handleInterrupt, sessionId, speakText]
+  );
 
   // WebSocket Connection with reconnect handling
   useEffect(() => {
@@ -213,9 +328,13 @@ export function InterviewRoomPage() {
         } else if (msg.type === "interrupted_ack") {
           setConvState("listening");
         } else if (msg.type === "transcript") {
-          setTranscripts((prev) => [...prev, msg.entry]);
+          setTranscripts((prev) =>
+            prev.some((e) => e.id === msg.entry.id) ? prev : [...prev, msg.entry]
+          );
         } else if (msg.type === "ai_response") {
-          setTranscripts((prev) => [...prev, msg.entry]);
+          setTranscripts((prev) =>
+            prev.some((e) => e.id === msg.entry.id) ? prev : [...prev, msg.entry]
+          );
           setLatestCaption(msg.text);
           if (msg.agent_role) setActivePanelRole(msg.agent_role);
           setProviderNotice("");
@@ -275,20 +394,36 @@ export function InterviewRoomPage() {
     }
   };
 
-  // Microphone + VAD Barge-in + SpeechRecognition Toggle
+  // Microphone + VAD Barge-in + Continuous Auto-Submit SpeechRecognition Toggle
   const toggleMic = async () => {
     setMediaError("");
     if (micOn) {
+      micOnRef.current = false;
+      ignoreRecEndRef.current = true;
+      if (silenceTimerRef.current) {
+        window.clearTimeout(silenceTimerRef.current);
+        silenceTimerRef.current = null;
+      }
+      if (spokenBufferRef.current.trim()) {
+        submitCandidateAnswer(spokenBufferRef.current.trim());
+      }
       localStreamRef.current?.getAudioTracks().forEach((t) => t.stop());
-      recognitionRef.current?.stop();
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // Ignore
+      }
+      recognitionRef.current = null;
       setMicOn(false);
       setVadLevel(0);
+      setInterimSpeech("");
       return;
     }
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: camOn });
       localStreamRef.current = stream;
+      micOnRef.current = true;
       setMicOn(true);
 
       // Web Audio VAD level monitor for automatic barge-in interruption
@@ -314,38 +449,98 @@ export function InterviewRoomPage() {
       };
       requestAnimationFrame(tickVad);
 
-      // Optional browser Web Speech API live dictation
+      // Continuous browser Web Speech API dictation with live interim UI + 1.5s pause auto-send
       const SpeechRec =
-        (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionInstance; webkitSpeechRecognition?: new () => SpeechRecognitionInstance })
-          .SpeechRecognition ||
+        (
+          window as unknown as {
+            SpeechRecognition?: new () => SpeechRecognitionInstance & { resultIndex?: number };
+            webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
+          }
+        ).SpeechRecognition ||
         (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionInstance })
           .webkitSpeechRecognition;
-      if (SpeechRec) {
-        const rec = new SpeechRec();
-        rec.continuous = true;
-        rec.interimResults = true;
-        rec.lang = session?.language === "Tamil" ? "ta-IN" : session?.language === "Hindi" ? "hi-IN" : "en-US";
-        rec.onresult = (event) => {
-          let finalTranscript = "";
-          for (let i = 0; i < event.results.length; i++) {
-            const res = event.results[i];
-            if (res.isFinal) {
-              finalTranscript += res[0].transcript + " ";
-            }
-          }
-          if (finalTranscript.trim()) {
-            wsRef.current?.send(
-              JSON.stringify({
-                type: "candidate_utterance",
-                text: finalTranscript.trim(),
-                timestamp_ms: elapsedSec * 1000,
-              })
-            );
-          }
-        };
-        rec.start();
-        recognitionRef.current = rec;
+
+      if (!SpeechRec) {
+        setMediaError(
+          "Live voice-to-text requires Google Chrome or Microsoft Edge. You can still type answers on the right."
+        );
+        return;
       }
+
+      const rec = new SpeechRec();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang =
+        session?.language === "Tamil"
+          ? "ta-IN"
+          : session?.language === "Hindi"
+          ? "hi-IN"
+          : "en-US";
+
+      rec.onresult = (event: {
+        resultIndex?: number;
+        results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
+      }) => {
+        let interim = "";
+        let newlyFinal = "";
+        const startIdx = event.resultIndex ?? 0;
+        for (let i = startIdx; i < event.results.length; i++) {
+          const res = event.results[i];
+          const chunk = res[0]?.transcript ?? "";
+          if (res.isFinal) {
+            newlyFinal += chunk + " ";
+          } else {
+            interim += chunk;
+          }
+        }
+        setInterimSpeech(interim.trim());
+
+        if (newlyFinal.trim()) {
+          const nextBuf = `${spokenBufferRef.current} ${newlyFinal.trim()}`.trim();
+          spokenBufferRef.current = nextBuf;
+          setPendingSpoken(nextBuf);
+        }
+
+        if (newlyFinal.trim() || interim.trim()) {
+          if (silenceTimerRef.current) window.clearTimeout(silenceTimerRef.current);
+          silenceTimerRef.current = window.setTimeout(() => {
+            const ready = spokenBufferRef.current.trim();
+            if (ready) {
+              submitCandidateAnswer(ready);
+            }
+          }, 1500);
+        }
+      };
+
+      rec.onerror = (ev) => {
+        if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+          setMediaError("Microphone speech recognition blocked by browser permissions.");
+          micOnRef.current = false;
+          setMicOn(false);
+        }
+      };
+
+      rec.onend = () => {
+        if (ignoreRecEndRef.current) {
+          ignoreRecEndRef.current = false;
+          return;
+        }
+        if (micOnRef.current && convStateRef.current !== "speaking") {
+          window.setTimeout(() => {
+            if (micOnRef.current && convStateRef.current !== "speaking") {
+              try {
+                rec.start();
+              } catch {
+                // Ignore if already started
+              }
+            }
+          }, 250);
+        }
+      };
+
+      ignoreRecEndRef.current = false;
+      rec.start();
+      recognitionRef.current = rec;
     } catch {
       setMediaError("Microphone permission denied or unavailable.");
     }
@@ -376,17 +571,7 @@ export function InterviewRoomPage() {
     e.preventDefault();
     const text = draftInput.trim();
     if (!text) return;
-    if (convState === "speaking") {
-      handleInterrupt();
-    }
-    wsRef.current?.send(
-      JSON.stringify({
-        type: "candidate_utterance",
-        text,
-        timestamp_ms: elapsedSec * 1000,
-        was_interrupted: convState === "speaking",
-      })
-    );
+    submitCandidateAnswer(text, convState === "speaking");
     setDraftInput("");
   };
 
@@ -445,7 +630,7 @@ export function InterviewRoomPage() {
     const url = URL.createObjectURL(new Blob([resp.data], { type: "application/pdf" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `interviewx-report-${sessionId.slice(0, 8)}.pdf`;
+    a.download = `aurelia-prep-report-${sessionId.slice(0, 8)}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -968,6 +1153,28 @@ export function InterviewRoomPage() {
                 </div>
               )}
             </div>
+
+            {(micOn || pendingSpoken || interimSpeech) && (
+              <div className="mx-3 mb-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <span className="font-semibold text-emerald-300 mr-1.5">
+                    {pendingSpoken || interimSpeech ? "Hearing you:" : "Mic Listening — Speak naturally (auto-sends on 1.5s pause)"}
+                  </span>
+                  <span className="text-[#FAF8F5] break-words">
+                    {[pendingSpoken, interimSpeech].filter(Boolean).join(" ")}
+                  </span>
+                </div>
+                {pendingSpoken && (
+                  <button
+                    type="button"
+                    onClick={() => submitCandidateAnswer(pendingSpoken)}
+                    className="btn-executive shrink-0 rounded-lg px-2.5 py-1 text-[10px]"
+                  >
+                    Send Now
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Candidate Message / Spoken Answer Fallback Input */}
             <form onSubmit={sendTextMessage} className="border-t border-white/[0.08] p-3 flex gap-2">

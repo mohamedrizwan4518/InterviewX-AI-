@@ -265,7 +265,7 @@ def test_inr_razorpay_hmac_and_direct_upi(client: TestClient):
         s.RAZORPAY_KEY_SECRET = "secret_xyz_test"
         s.RAZORPAY_WEBHOOK_SECRET = "whsec_test"
         s.MERCHANT_UPI_ID = "founder@okicici"
-        s.MERCHANT_NAME = "InterviewX AI"
+        s.MERCHANT_NAME = "Aurelia Prep"
 
         mock_resp = MagicMock()
         mock_resp.status_code = 200
@@ -673,3 +673,53 @@ def test_group_discussion_admin_company_crud_and_smtp(client: TestClient):
         r = client.post(f"/api/v1/interviews/{gsid}/start-turn", headers=admin_headers)
         assert r.status_code == 200
         assert "GROUP DISCUSSION (GD) MULTI-PEER SIMULATION ACTIVE" in mocked_gd.call_args.args[0]
+
+
+def test_tavus_persona_creation_uses_interviewer_role_and_caches():
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, MagicMock, patch
+    from app.services import avatar_provider
+
+    interviewer = SimpleNamespace(
+        slug="claire-test-host",
+        name="Claire Bennett (AI)",
+        role_title="HR Manager",
+        specialty="Behavioral & Leadership Evaluation",
+    )
+
+    mock_get_resp = MagicMock()
+    mock_get_resp.status_code = 200
+    mock_get_resp.json.return_value = {"data": []}
+
+    mock_post_resp = MagicMock()
+    mock_post_resp.status_code = 200
+    mock_post_resp.json.return_value = {"persona_id": "p_custom_claire_123"}
+
+    mock_client = MagicMock()
+    mock_client.get = AsyncMock(return_value=mock_get_resp)
+    mock_client.post = AsyncMock(return_value=mock_post_resp)
+
+    mem_store: dict[str, dict] = {}
+    with (
+        patch.object(avatar_provider.cache_service, "get_json", side_effect=lambda k: mem_store.get(k)),
+        patch.object(avatar_provider.cache_service, "set_json", side_effect=lambda k, v, ttl_seconds=3600: mem_store.__setitem__(k, v)),
+    ):
+        first_id = asyncio.run(
+            avatar_provider._get_or_create_interviewer_persona(
+                mock_client, {"x-api-key": "tvs_key_test"}, interviewer, "r9d30b0e55ac"
+            )
+        )
+        second_id = asyncio.run(
+            avatar_provider._get_or_create_interviewer_persona(
+                mock_client, {"x-api-key": "tvs_key_test"}, interviewer, "r9d30b0e55ac"
+            )
+        )
+
+    assert first_id == "p_custom_claire_123"
+    assert second_id == "p_custom_claire_123"
+    mock_client.post.assert_awaited_once()
+    sent_json = mock_client.post.call_args.kwargs["json"]
+    assert sent_json["default_replica_id"] == "r9d30b0e55ac"
+    assert sent_json["layers"]["tts"]["tts_engine"] == "tavus-auto"
+    assert "Claire Bennett" in sent_json["system_prompt"]

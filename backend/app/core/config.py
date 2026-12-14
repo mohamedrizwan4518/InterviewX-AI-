@@ -20,7 +20,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    APP_NAME: str = "InterviewX AI"
+    APP_NAME: str = "Aurelia Prep"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
     API_V1_PREFIX: str = "/api/v1"
@@ -83,7 +83,7 @@ class Settings(BaseSettings):
     RAZORPAY_KEY_SECRET: str = ""
     RAZORPAY_WEBHOOK_SECRET: str = ""
     MERCHANT_UPI_ID: str = ""
-    MERCHANT_NAME: str = "InterviewX AI"
+    MERCHANT_NAME: str = "Aurelia Prep"
 
     # Optional Production Transactional Email (SMTP)
     SMTP_HOST: str = ""

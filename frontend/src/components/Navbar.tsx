@@ -41,12 +41,14 @@ export function Navbar() {
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-3 group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg btn-executive font-display text-sm font-extrabold tracking-tight">
-            IX
-          </div>
+          <img
+            src="/aurelia-logo.jpg"
+            alt="Aurelia Prep"
+            className="h-9 w-9 rounded-lg object-cover border border-amber-400/40"
+          />
           <div className="flex items-baseline gap-2">
             <span className="font-display text-base font-bold tracking-tight text-white">
-              InterviewX <span className="accent-text">AI</span>
+              Aurelia <span className="accent-text">Prep</span>
             </span>
           </div>
         </Link>

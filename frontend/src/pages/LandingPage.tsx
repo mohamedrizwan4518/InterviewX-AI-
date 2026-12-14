@@ -12,7 +12,6 @@ import {
   Code2,
   FileSearch,
   Globe,
-  ShieldCheck,
   Terminal,
   Users,
   Video,
@@ -22,6 +21,7 @@ import { Navbar } from "../components/Navbar";
 import { TRANSLATIONS } from "../i18n/translations";
 import { api } from "../services/api";
 import { useUiStore } from "../stores/uiStore";
+import { speakAsInterviewer } from "../utils/speechVoice";
 import type { Interviewer } from "../types";
 
 const HERO_SCENARIOS = [
@@ -195,7 +195,7 @@ const FAQS = [
   },
   {
     q: "Can I interrupt the AI interviewer mid-sentence like a real call?",
-    a: "Yes. InterviewX includes client-side Voice Activity Detection (VAD) and explicit barge-in handling over WebSockets so the interviewer stops speaking and yields the floor when you begin talking.",
+    a: "Yes. Aurelia Prep includes client-side Voice Activity Detection (VAD) and explicit barge-in handling over WebSockets so the interviewer stops speaking and yields the floor when you begin talking.",
   },
   {
     q: "How are resumes and optional session recordings protected?",
@@ -546,15 +546,16 @@ export function LandingPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-                          window.speechSynthesis.cancel();
-                          const u = new SpeechSynthesisUtterance(
-                            `Welcome. I am ${person.name.replace(" (AI)", "")}, your AI-generated ${person.role_title}. Let us begin your session.`
+                          speakAsInterviewer(
+                            `Welcome. I am ${person.name.replace(" (AI)", "")}, your AI-generated ${person.role_title}. Let us begin your session.`,
+                            {
+                              gender: person.gender_presentation,
+                              slug: person.slug,
+                              accent: person.accent,
+                              onStart: () => setSpeakingHost(person.slug),
+                              onEnd: () => setSpeakingHost(null),
+                            }
                           );
-                          u.pitch = person.gender_presentation === "female" ? 1.08 : 0.92;
-                          u.onend = () => setSpeakingHost(null);
-                          setSpeakingHost(person.slug);
-                          window.speechSynthesis.speak(u);
                         }}
                         className={`rounded-lg border px-2 py-1 text-[10px] font-semibold inline-flex items-center gap-1 transition ${
                           speakingHost === person.slug
@@ -1176,11 +1177,13 @@ export function LandingPage() {
       <footer className="bg-canvas py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg btn-executive">
-              <ShieldCheck className="h-4 w-4" />
-            </div>
+            <img
+              src="/aurelia-logo.jpg"
+              alt="Aurelia Prep"
+              className="h-9 w-9 rounded-lg object-cover border border-amber-400/40"
+            />
             <div>
-              <span className="font-display font-bold text-sm text-white">InterviewX AI</span>
+              <span className="font-display font-bold text-sm text-white">Aurelia Prep</span>
               <p className="text-[11px] text-slate-400">
                 Face the Interview. Master the Experience. Get Hired.
               </p>

@@ -8,8 +8,61 @@ import httpx
 from app.core.config import get_settings
 from app.models.entities import Interviewer, InterviewSession
 from app.schemas.interview import AvatarSessionResponse, RealtimeVoiceTokenResponse
+from app.services.redis_cache import cache_service
 
 logger = logging.getLogger(__name__)
+
+
+async def _get_or_create_interviewer_persona(
+    client: httpx.AsyncClient,
+    headers: dict[str, str],
+    interviewer: Interviewer | None,
+    replica_id: str | None,
+) -> str | None:
+    """Ensure Tavus uses a dedicated Aurelia Prep interviewer persona matched to the host's replica."""
+    slug = interviewer.slug if interviewer else "corporate-host"
+    cache_key = f"tavus:aurelia_persona:{slug}:{replica_id or 'default'}"
+    cached = cache_service.get_json(cache_key)
+    if cached and cached.get("persona_id"):
+        return str(cached["persona_id"])
+
+    target_name = f"Aurelia Prep - {slug}"
+    try:
+        per_resp = await client.get("https://tavusapi.com/v2/personas?limit=50", headers=headers)
+        if per_resp.status_code < 400:
+            for item in per_resp.json().get("data", []):
+                if item.get("persona_name") == target_name and item.get("persona_id"):
+                    pid = str(item["persona_id"])
+                    cache_service.set_json(cache_key, {"persona_id": pid}, ttl_seconds=3600)
+                    return pid
+    except httpx.HTTPError:
+        pass
+
+    role_name = interviewer.name if interviewer else "Corporate AI Interviewer"
+    role_title = interviewer.role_title if interviewer else "Senior Interviewer"
+    specialty = interviewer.specialty if interviewer else "Technical & Behavioral Evaluation"
+    create_payload: dict[str, Any] = {
+        "persona_name": target_name,
+        "system_prompt": (
+            f"You are {role_name}, an AI-generated {role_title} at Aurelia Prep specializing in {specialty}. "
+            "Conduct a realistic, respectful corporate interview. Clearly acknowledge you are AI-generated when greeting, "
+            "listen closely to the candidate's answers, and ask incisive contextual follow-up questions."
+        ),
+        "layers": {"tts": {"tts_engine": "tavus-auto"}},
+    }
+    if replica_id:
+        create_payload["default_replica_id"] = replica_id
+
+    try:
+        cr_resp = await client.post("https://tavusapi.com/v2/personas", headers=headers, json=create_payload)
+        if cr_resp.status_code < 400:
+            pid = cr_resp.json().get("persona_id")
+            if pid:
+                cache_service.set_json(cache_key, {"persona_id": pid}, ttl_seconds=3600)
+                return str(pid)
+    except httpx.HTTPError:
+        pass
+    return None
 
 
 async def create_photorealistic_avatar_session(
@@ -96,14 +149,9 @@ async def _start_tavus_cvi(
                         replica_id = chosen.get("replica_id")
 
             if not persona_id:
-                per_resp = await client.get(
-                    "https://tavusapi.com/v2/personas?limit=20",
-                    headers=headers,
+                persona_id = await _get_or_create_interviewer_persona(
+                    client, headers, interviewer, replica_id
                 )
-                if per_resp.status_code < 400:
-                    p_items = per_resp.json().get("data", [])
-                    if p_items:
-                        persona_id = p_items[0].get("persona_id")
 
             if not replica_id and not persona_id:
                 return AvatarSessionResponse(
@@ -117,9 +165,17 @@ async def _start_tavus_cvi(
                     required_env_vars=["TAVUS_DEFAULT_PERSONA_ID", "TAVUS_MALE_TECH_REPLICA_ID"],
                 )
 
+            host_name = interviewer.name if interviewer else "your AI interviewer"
+            host_role = interviewer.role_title if interviewer else "Corporate Interviewer"
+            greeting = (
+                f"Hello! I am {host_name}, your AI-generated {host_role} at Aurelia Prep. "
+                f"Welcome to your {session.interview_mode.replace('_', ' ')} session. "
+                "To get started, could you briefly introduce yourself?"
+            )
             payload: dict[str, Any] = {
-                "conversation_name": f"InterviewX - {session.title}",
+                "conversation_name": f"Aurelia Prep - {session.title}",
                 "conversational_context": conversational_context[:4000],
+                "custom_greeting": greeting,
                 "properties": {
                     "max_call_duration": session.duration_minutes * 60,
                     "enable_recording": bool(session.recording_consent),

@@ -25,6 +25,7 @@ import {
 import { Navbar } from "../components/Navbar";
 import { api, resolveMediaUrl } from "../services/api";
 import { useAuthStore } from "../stores/authStore";
+import { speakAsInterviewer } from "../utils/speechVoice";
 import type {
   Company,
   DashboardSummary,
@@ -391,15 +392,16 @@ export function DashboardPage() {
                           type="button"
                           title="Audition Voice Greeting"
                           onClick={() => {
-                            if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-                            window.speechSynthesis.cancel();
-                            const u = new SpeechSynthesisUtterance(
-                              `Hello, I am ${person.name.replace(" (AI)", "")}, your AI-generated ${person.role_title}. Let's walk through your architecture and leadership impact today.`
+                            speakAsInterviewer(
+                              `Hello, I am ${person.name.replace(" (AI)", "")}, your AI-generated ${person.role_title}. Let's walk through your architecture and leadership impact today.`,
+                              {
+                                gender: person.gender_presentation,
+                                slug: person.slug,
+                                accent: person.accent,
+                                onStart: () => setSpeakingSlug(person.slug),
+                                onEnd: () => setSpeakingSlug(null),
+                              }
                             );
-                            u.pitch = person.gender_presentation === "female" ? 1.08 : 0.92;
-                            u.onend = () => setSpeakingSlug(null);
-                            setSpeakingSlug(person.slug);
-                            window.speechSynthesis.speak(u);
                           }}
                           className={`rounded-lg border px-2 py-1 text-[10px] font-semibold inline-flex items-center gap-1 transition ${
                             speakingSlug === person.slug

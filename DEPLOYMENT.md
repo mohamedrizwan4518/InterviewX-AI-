@@ -1,4 +1,4 @@
-# Deploying InterviewX AI for Free (Auto-Updates on Every Git Push)
+# Deploying Aurelia Prep for Free (Auto-Updates on Every Git Push)
 
 ## 1. Free Backend + PostgreSQL + Isolated Code Sandbox (Render.com)
 1. Push this repository to GitHub (`main` branch).
@@ -9,19 +9,18 @@
 4. Once `interviewx-backend` finishes building, copy its public HTTPS URL (for example: `https://interviewx-backend.onrender.com`).
 5. **Auto-Update:** Whenever you push new commits to GitHub `main`, Render automatically rebuilds and updates the backend.
 
-## 2. Free Frontend on Cloudflare Pages (`*.pages.dev`)
-1. Log in to **Cloudflare Dashboard** (`dash.cloudflare.com`) → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**.
-2. Select your GitHub repo `InterviewX-AI-` (`main` branch).
-3. Enter these exact **Build Settings**:
-   - **Framework preset:** `Vite` (or `None`)
-   - **Root directory:** `frontend`
-   - **Build command:** `npm install && npm run build`
-   - **Build output directory:** `dist`
-4. Open **Environment variables** and add:
+## 2. Free Frontend on Vercel (`*.vercel.app`)
+1. Log in to **Vercel** (`vercel.com`) with GitHub → **Add New...** → **Project** → import `InterviewX-AI-` (`main` branch).
+2. Configure **Project Settings**:
+   - **Framework Preset:** `Vite`
+   - **Root Directory:** `frontend` *(click Edit next to Root Directory and pick `frontend`)*
+   - **Build Command:** `npm run build` *(default)*
+   - **Output Directory:** `dist` *(default)*
+3. Open **Environment Variables** and add:
    - `VITE_API_URL` = `https://interviewx-backend.onrender.com` *(your Render backend URL, no trailing slash)*
    - `VITE_WS_URL` = `wss://interviewx-backend.onrender.com`
-5. Click **Save and Deploy**.
-6. You will receive a **permanent free link** like `https://interviewx-ai.pages.dev` (`frontend/public/_redirects` handles SPA page refreshes automatically).
-7. **Auto-Update:** Every time you push changes from your laptop to GitHub (`git push`), **Cloudflare Pages automatically rebuilds and updates your `.pages.dev` website within ~1 minute!**
+4. Click **Deploy**.
+5. You will receive a **permanent free link** like `https://aurelia-prep.vercel.app` (`frontend/vercel.json` handles SPA page refreshes automatically, and backend CORS already allows all `*.vercel.app` origins).
+6. **Auto-Update:** Every time you push changes from your laptop to GitHub (`git push`), **Vercel automatically rebuilds and updates your `.vercel.app` website within ~45 seconds!**
 
-*(Alternative: Vercel is also supported via `frontend/vercel.json`, or run `docker compose up --build -d` on any VPS.)*
+*(Optional alternatives: Cloudflare Pages `*.pages.dev` via `frontend/public/_redirects`, or `docker compose up --build -d` on any VPS.)*
