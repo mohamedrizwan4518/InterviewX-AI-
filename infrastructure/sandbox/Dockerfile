@@ -14,4 +14,4 @@ COPY runner.py .
 
 EXPOSE 8090
 
-CMD ["uvicorn", "runner:app", "--host", "0.0.0.0", "--port", "8090"]
+CMD ["sh", "-c", "uvicorn runner:app --host 0.0.0.0 --port ${PORT:-8090}"]

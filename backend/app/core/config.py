@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     BACKEND_CORS_ORIGINS: list[str] = Field(
         default_factory=lambda: ["http://localhost:5173", "http://127.0.0.1:5173"]
     )
+    BACKEND_CORS_ORIGIN_REGEX: str = r"^https://.*\.(pages\.dev|vercel\.app|trycloudflare\.com)$"
 
     # Security
     SECRET_KEY: str = "dev-only-change-in-production-interviewx-ai-secret-key-64chars"

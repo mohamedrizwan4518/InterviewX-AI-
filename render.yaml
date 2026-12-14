@@ -4,7 +4,7 @@ services:
     runtime: docker
     dockerfilePath: ./infrastructure/sandbox/Dockerfile
     dockerContext: ./infrastructure/sandbox
-    plan: starter
+    plan: free
     healthCheckPath: /health
 
   - type: web
@@ -12,7 +12,7 @@ services:
     runtime: docker
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
-    plan: starter
+    plan: free
     healthCheckPath: /health
     envVars:
       - key: ENVIRONMENT
@@ -27,6 +27,11 @@ services:
         sync: false
       - key: TAVUS_API_KEY
         sync: false
+      - key: CODE_SANDBOX_URL
+        fromService:
+          type: web
+          name: interviewx-code-sandbox
+          envVarKey: RENDER_EXTERNAL_URL
       - key: DATABASE_URL
         fromDatabase:
           name: interviewx-postgres
