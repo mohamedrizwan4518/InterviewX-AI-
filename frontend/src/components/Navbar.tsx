@@ -15,9 +15,10 @@ import { useAuthStore } from "../stores/authStore";
 import { type StudioTheme, useUiStore } from "../stores/uiStore";
 
 const THEME_OPTIONS: Array<{ id: StudioTheme; label: string; swatch: string }> = [
-  { id: "navy-gold", label: "Navy & Gold (Theme 4)", swatch: "#D4AF37" },
-  { id: "carbon-amber", label: "Carbon & Amber (Theme 6)", swatch: "#F59E0B" },
-  { id: "espresso-copper", label: "Espresso & Copper (Theme 10)", swatch: "#D97706" },
+  { id: "aurora-prism", label: "Aurora Prism (Cyan · Violet · Gold)", swatch: "linear-gradient(135deg, #38BDF8, #A855F7, #FBBF24)" },
+  { id: "navy-gold", label: "Royal Navy & Gold", swatch: "linear-gradient(135deg, #FBBF24, #38BDF8)" },
+  { id: "emerald-cyan", label: "Emerald & Cyan Studio", swatch: "linear-gradient(135deg, #10B981, #06B6D4)" },
+  { id: "sunset-violet", label: "Coral Sunset & Violet", swatch: "linear-gradient(135deg, #FB7185, #C084FC, #F59E0B)" },
 ];
 
 export function Navbar() {
@@ -44,11 +45,14 @@ export function Navbar() {
           <img
             src="/aurelia-logo.jpg"
             alt="Aurelia Prep"
-            className="h-9 w-9 rounded-lg object-cover border border-amber-400/40"
+            className="h-10 w-10 rounded-xl object-cover ring-1 ring-sky-400/40 shadow-[0_0_18px_rgba(56,189,248,0.35)] transition-transform group-hover:scale-105"
           />
-          <div className="flex items-baseline gap-2">
-            <span className="font-display text-base font-bold tracking-tight text-white">
-              Aurelia <span className="accent-text">Prep</span>
+          <div className="flex flex-col leading-none">
+            <span className="font-display text-base font-extrabold tracking-tight text-white">
+              Aurelia <span className="hero-gradient-text">Prep</span>
+            </span>
+            <span className="text-[10px] font-medium tracking-wider text-slate-400 uppercase mt-0.5">
+              AI Interview Studio
             </span>
           </div>
         </Link>
@@ -93,7 +97,7 @@ export function Navbar() {
                 className={`h-4 w-4 rounded-full transition-transform ${
                   theme === opt.id ? "scale-110 ring-2 ring-white/80" : "opacity-60 hover:opacity-100"
                 }`}
-                style={{ backgroundColor: opt.swatch }}
+                style={{ background: opt.swatch }}
               />
             ))}
           </div>

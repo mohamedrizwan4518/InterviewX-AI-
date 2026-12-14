@@ -40,10 +40,10 @@ function AuthShell({
           <img
             src="/aurelia-logo.jpg"
             alt="Aurelia Prep"
-            className="h-9 w-9 rounded-lg object-cover border border-amber-400/40"
+            className="h-10 w-10 rounded-xl object-cover ring-1 ring-sky-400/40 shadow-[0_0_18px_rgba(56,189,248,0.35)]"
           />
-          <span className="font-display text-base font-bold text-white">
-            Aurelia <span className="accent-text">Prep</span>
+          <span className="font-display text-base font-extrabold text-white">
+            Aurelia <span className="hero-gradient-text">Prep</span>
           </span>
         </Link>
 
@@ -81,9 +81,11 @@ function AuthShell({
             <img
               src="/aurelia-logo.jpg"
               alt="Aurelia Prep"
-              className="h-8 w-8 rounded-lg object-cover border border-amber-400/40"
+              className="h-9 w-9 rounded-xl object-cover ring-1 ring-sky-400/40 shadow-[0_0_16px_rgba(56,189,248,0.3)]"
             />
-            <span className="font-display text-base font-bold text-white">Aurelia Prep</span>
+            <span className="font-display text-base font-extrabold text-white">
+              Aurelia <span className="hero-gradient-text">Prep</span>
+            </span>
           </Link>
           <div>
             <h1 className="font-display text-2xl font-bold text-white">{title}</h1>

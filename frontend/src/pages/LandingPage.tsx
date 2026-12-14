@@ -264,7 +264,9 @@ export function LandingPage() {
 
       {/* 1. Executive Editorial Hero with Interactive Live Studio */}
       <section className="relative border-b border-white/[0.08] overflow-hidden">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+        <div className="pointer-events-none absolute -top-28 -left-24 h-80 w-80 rounded-full bg-sky-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 right-0 h-80 w-80 rounded-full bg-purple-500/20 blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
             <motion.div
               initial={{ opacity: 0, x: -16 }}
@@ -279,7 +281,7 @@ export function LandingPage() {
 
               <h1 className="font-display text-4xl font-extrabold tracking-tight text-white sm:text-[52px] leading-[1.06]">
                 {t.heroTitlePrefix}{" "}
-                <span className="accent-text">{t.heroTitleHighlight}</span>
+                <span className="hero-gradient-text">{t.heroTitleHighlight}</span>
               </h1>
 
               <p className="max-w-xl text-base sm:text-[17px] text-slate-300 leading-relaxed">
@@ -590,21 +592,25 @@ export function LandingPage() {
             {[
               {
                 step: "01",
+                badge: "from-sky-400 to-cyan-300 text-slate-950",
                 title: "Ingest Resume & JD",
                 desc: "Extract skills, projects, and experience from PDF/DOCX via PyMuPDF & Qdrant RAG.",
               },
               {
                 step: "02",
+                badge: "from-purple-400 to-fuchsia-400 text-slate-950",
                 title: "Select Host & Format",
                 desc: "Pick any of 14 corporate modes, 14 company templates, and your video interviewer.",
               },
               {
                 step: "03",
+                badge: "from-emerald-400 to-teal-300 text-slate-950",
                 title: "Live WebRTC Round",
                 desc: "Converse with natural VAD barge-in interruption and solve problems in Monaco Studio.",
               },
               {
                 step: "04",
+                badge: "from-amber-400 to-orange-400 text-slate-950",
                 title: "Scorecard & Coach",
                 desc: "Download transparent PDF rubric reports and generate your daily Career Coach roadmap.",
               },
@@ -617,7 +623,9 @@ export function LandingPage() {
                 transition={{ duration: 0.3, delay: idx * 0.05 }}
                 className="studio-surface rounded-xl p-5"
               >
-                <span className="font-mono text-xs font-bold accent-text">{item.step}</span>
+                <span className={`inline-flex items-center justify-center rounded-md bg-gradient-to-r ${item.badge} px-2 py-0.5 font-mono text-[11px] font-extrabold`}>
+                  STEP {item.step}
+                </span>
                 <h3 className="mt-2 font-display text-base font-bold text-white">{item.title}</h3>
                 <p className="mt-2 text-xs text-slate-300 leading-relaxed">{item.desc}</p>
               </motion.div>
@@ -636,8 +644,10 @@ export function LandingPage() {
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <Video className="h-5 w-5 accent-text" />
-                  <span className="font-mono text-[11px] text-slate-400">WEBRTC VIDEO STAGE</span>
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300">
+                    <Video className="h-5 w-5" />
+                  </span>
+                  <span className="font-mono text-[11px] text-sky-300">WEBRTC VIDEO STAGE</span>
                 </div>
                 <h3 className="mt-4 font-display text-xl font-bold text-white">
                   Teams &amp; Meet Style Video Room
@@ -667,8 +677,10 @@ export function LandingPage() {
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <Globe className="h-5 w-5 accent-text" />
-                  <span className="font-mono text-[11px] text-slate-400">VAD + MULTILINGUAL</span>
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500/15 border border-purple-400/30 text-purple-300">
+                    <Globe className="h-5 w-5" />
+                  </span>
+                  <span className="font-mono text-[11px] text-purple-300">VAD + MULTILINGUAL</span>
                 </div>
                 <h3 className="mt-4 font-display text-xl font-bold text-white">
                   Natural Barge-In &amp; 3 UI Languages
@@ -696,8 +708,10 @@ export function LandingPage() {
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <Users className="h-5 w-5 accent-text" />
-                  <span className="font-mono text-[11px] text-slate-400">4-AGENT PANEL</span>
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300">
+                    <Users className="h-5 w-5" />
+                  </span>
+                  <span className="font-mono text-[11px] text-amber-300">4-AGENT PANEL</span>
                 </div>
                 <h3 className="mt-4 font-display text-xl font-bold text-white">
                   Coordinated Corporate Panel
@@ -731,8 +745,10 @@ export function LandingPage() {
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <Code2 className="h-5 w-5 accent-text" />
-                  <span className="font-mono text-[11px] text-slate-400">ISOLATED SANDBOX</span>
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">
+                    <Code2 className="h-5 w-5" />
+                  </span>
+                  <span className="font-mono text-[11px] text-emerald-300">ISOLATED SANDBOX</span>
                 </div>
                 <h3 className="mt-4 font-display text-xl font-bold text-white">
                   Monaco Live Coding Studio &amp; Complexity Review
@@ -1180,10 +1196,12 @@ export function LandingPage() {
             <img
               src="/aurelia-logo.jpg"
               alt="Aurelia Prep"
-              className="h-9 w-9 rounded-lg object-cover border border-amber-400/40"
+              className="h-10 w-10 rounded-xl object-cover ring-1 ring-sky-400/40 shadow-[0_0_18px_rgba(56,189,248,0.3)]"
             />
             <div>
-              <span className="font-display font-bold text-sm text-white">Aurelia Prep</span>
+              <span className="font-display font-extrabold text-sm text-white">
+                Aurelia <span className="hero-gradient-text">Prep</span>
+              </span>
               <p className="text-[11px] text-slate-400">
                 Face the Interview. Master the Experience. Get Hired.
               </p>
