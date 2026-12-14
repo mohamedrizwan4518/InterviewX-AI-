@@ -726,10 +726,12 @@ def test_tavus_persona_creation_uses_interviewer_role_and_caches():
 
 
 def test_database_url_normalizes_postgres_scheme():
+    from sqlalchemy import create_engine
     from app.database.session import normalize_database_url
 
-    assert (
-        normalize_database_url("postgres://user:pass@dpg-host/aurelia")
-        == "postgresql://user:pass@dpg-host/aurelia"
-    )
+    norm = normalize_database_url("postgres://user:pass@dpg-host/aurelia")
+    assert norm == "postgresql://user:pass@dpg-host/aurelia"
     assert normalize_database_url("sqlite:///./interviewx.db") == "sqlite:///./interviewx.db"
+    # Verify SQLAlchemy loads the psycopg driver without ModuleNotFoundError
+    pg_engine = create_engine(norm)
+    assert pg_engine.dialect.driver == "psycopg"
