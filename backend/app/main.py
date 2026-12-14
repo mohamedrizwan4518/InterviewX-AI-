@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, analytics, auth, billing, coach, coding, dashboard, interviews, replay, resumes
+from app.api import admin, analytics, architecture, auth, billing, coach, coding, dashboard, interviews, replay, resumes
 from app.core.config import get_settings
 from app.database.seed import seed_initial_data
 from app.database.session import Base, SessionLocal, engine
@@ -51,6 +51,7 @@ def create_app() -> FastAPI:
     app.include_router(replay.router, prefix=prefix)
     app.include_router(coding.router, prefix=prefix)
     app.include_router(analytics.router, prefix=prefix)
+    app.include_router(architecture.router, prefix=prefix)
     app.include_router(coach.router, prefix=prefix)
     app.include_router(admin.router, prefix=prefix)
     app.include_router(billing.router, prefix=prefix)

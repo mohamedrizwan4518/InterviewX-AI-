@@ -735,3 +735,70 @@ def test_database_url_normalizes_postgres_scheme():
     # Verify SQLAlchemy loads the psycopg driver without ModuleNotFoundError
     pg_engine = create_engine(norm)
     assert pg_engine.dialect.driver == "psycopg"
+
+
+def test_architecture_review_and_answer_upgrader(client: TestClient):
+    from unittest.mock import AsyncMock, patch
+
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "architect@interviewx.ai",
+            "full_name": "Architect Tester",
+            "password": "StrongPassword!2026",
+        },
+    )
+    assert reg.status_code == 201
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    # Test topology-aware System Design Whiteboard AI review
+    with patch(
+        "app.api.architecture.generate_ai_turn",
+        new=AsyncMock(return_value={"configured": False, "provider": "none", "reply": None, "error": None}),
+    ):
+        arch = client.post(
+            "/api/v1/architecture/review",
+            headers=headers,
+            json={
+                "prompt_title": "AI Video Gateway",
+                "nodes": [
+                    {"id": "n1", "kind": "gateway", "label": "API Gateway", "x": 10, "y": 20},
+                    {"id": "n2", "kind": "database", "label": "PostgreSQL", "x": 200, "y": 20},
+                ],
+                "edges": [{"id": "e1", "source": "n1", "target": "n2", "protocol": "SQL"}],
+                "notes": "Single region test",
+            },
+        )
+    assert arch.status_code == 200
+    arch_body = arch.json()
+    assert 0 <= arch_body["scalability_score"] <= 100
+    assert any("Single primary database" in spof for spof in arch_body["single_points_of_failure"])
+
+    # Create interview, record a candidate answer, and test 1-Click Staff Answer Rewriter
+    sess = client.post(
+        "/api/v1/interviews",
+        headers=headers,
+        json={"title": "Staff Design Mock", "interview_mode": "system_design"},
+    )
+    assert sess.status_code == 201
+    sid = sess.json()["id"]
+
+    with patch(
+        "app.api.interviews.generate_ai_turn",
+        new=AsyncMock(return_value={"configured": True, "provider": "gemini", "reply": "Got it, explain caching.", "error": None}),
+    ):
+        msg = client.post(
+            f"/api/v1/interviews/{sid}/message",
+            headers=headers,
+            json={"text": "We used Redis in front of Postgres to cache hot keys."},
+        )
+        assert msg.status_code == 200
+
+    mock_upgrade = '{"rewrites": [{"question": "Opening prompt", "candidate_answer": "We used Redis...", "executive_rewrite": "I placed a write-through Redis cluster ahead of PostgreSQL, cutting p99 reads from 85ms to 4ms.", "why_better": "Adds latency telemetry and cluster pattern."}]}'
+    with patch(
+        "app.api.interviews.generate_ai_turn",
+        new=AsyncMock(return_value={"configured": True, "provider": "gemini", "reply": mock_upgrade, "error": None}),
+    ):
+        up = client.post(f"/api/v1/interviews/{sid}/upgrade-answers", headers=headers)
+    assert up.status_code == 200
+    assert up.json()["rewrites"][0]["executive_rewrite"].startswith("I placed")

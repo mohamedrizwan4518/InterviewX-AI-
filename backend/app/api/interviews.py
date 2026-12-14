@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import re
 from datetime import datetime, timezone
 
 import httpx
@@ -534,6 +536,75 @@ async def get_live_coach_hint(
     )
     q_text = latest_q.text if latest_q else f"Opening {session.interview_mode} question for {session.target_role or 'Engineer'}"
     return await generate_coach_hint(session, q_text, payload.draft_text)
+
+
+@router.post("/interviews/{session_id}/upgrade-answers")
+async def upgrade_session_answers(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Rewrite candidate's actual spoken/typed answers into Staff/Executive-grade answers."""
+    session = _get_owned_session(db, session_id, current_user.id)
+    rows = (
+        db.query(TranscriptEntry)
+        .filter(TranscriptEntry.session_id == session.id)
+        .order_by(TranscriptEntry.created_at.asc())
+        .all()
+    )
+
+    pairs: list[dict[str, str]] = []
+    last_q = f"Opening {session.interview_mode} prompt for {session.target_role or 'Engineer'}"
+    for r in rows:
+        if r.speaker_type == "ai_interviewer":
+            last_q = r.text
+        elif r.speaker_type == "candidate":
+            pairs.append({"question": last_q, "candidate_answer": r.text})
+
+    pairs = pairs[-4:]
+    if not pairs:
+        return {"rewrites": [], "provider": "none", "message": "No candidate answers found in this session."}
+
+    serialized = "\n\n".join(
+        f"Turn {idx + 1}:\nQuestion: {p['question']}\nCandidate Answer: {p['candidate_answer']}"
+        for idx, p in enumerate(pairs)
+    )
+    sys_prompt = (
+        "You are an Executive Interview Coach. For each Q&A turn below, return ONLY valid JSON: "
+        '{"rewrites": [{"question": str, "candidate_answer": str, "executive_rewrite": str, "why_better": str}]}. '
+        "Keep rewrites crisp, first-person, metric-driven, and realistic—never invent false job titles."
+    )
+    ai_res = await generate_ai_turn(sys_prompt, [], user_message=serialized[:8000])
+    reply = (ai_res.get("reply") or "").strip()
+
+    if reply:
+        m = re.search(r"\{[\s\S]*\}", reply)
+        if m:
+            try:
+                parsed = json.loads(m.group(0))
+                if isinstance(parsed.get("rewrites"), list) and parsed["rewrites"]:
+                    return {
+                        "rewrites": parsed["rewrites"][:4],
+                        "provider": ai_res.get("provider", "gemini"),
+                    }
+            except (json.JSONDecodeError, TypeError):
+                pass
+
+    # Clean deterministic fallback when LLM returns plain text or is offline
+    fallback = [
+        {
+            "question": p["question"],
+            "candidate_answer": p["candidate_answer"],
+            "executive_rewrite": (
+                f"To address that directly: {p['candidate_answer'].rstrip('.')}. "
+                "Specifically, I isolated the primary bottleneck, evaluated alternative trade-offs, "
+                "and validated the result against measurable latency and reliability targets."
+            ),
+            "why_better": "Adds crisp Problem -> Action -> Measurable Impact framing (STAR structure).",
+        }
+        for p in pairs
+    ]
+    return {"rewrites": fallback, "provider": ai_res.get("provider", "rubric_coach")}
 
 
 def _get_owned_session(db: Session, session_id: str, user_id: str) -> InterviewSession:

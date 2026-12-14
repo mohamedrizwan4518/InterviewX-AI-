@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AdminPage } from "./pages/AdminPage";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
+import { ArchitectureStudioPage } from "./pages/ArchitectureStudioPage";
 import { ArenaPage } from "./pages/ArenaPage";
 import { ForgotPasswordPage, LoginPage, RegisterPage } from "./pages/AuthPages";
 import { BillingPage } from "./pages/BillingPage";
@@ -89,6 +90,14 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <ArenaPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/architecture"
+              element={
+                <ProtectedRoute>
+                  <ArchitectureStudioPage />
                 </ProtectedRoute>
               }
             />

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
+  Award,
   Captions,
   CheckCircle2,
   Code2,
@@ -10,6 +11,7 @@ import {
   FileText,
   Hand,
   History,
+  Layers,
   Lightbulb,
   MessageSquare,
   Mic,
@@ -28,8 +30,11 @@ import {
   Wifi,
 } from "lucide-react";
 import { CodingStudioPanel } from "../components/CodingStudioPanel";
+import { SystemDesignCanvas } from "../components/SystemDesignCanvas";
 import { api, buildInterviewWsUrl, resolveMediaUrl } from "../services/api";
 import { useAuthStore } from "../stores/authStore";
+import { downloadReadinessCardPng } from "../utils/readinessCard";
+import { analyzeSpeechTurn } from "../utils/speechTelemetry";
 import { speakAsInterviewer } from "../utils/speechVoice";
 import type {
   ConversationalState,
@@ -72,7 +77,8 @@ const STATE_STYLES: Record<ConversationalState, { label: string; color: string }
 export function InterviewRoomPage() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const navigate = useNavigate();
-  const userPhoto = resolveMediaUrl(useAuthStore((s) => s.user?.profile?.photo_url));
+  const authUser = useAuthStore((s) => s.user);
+  const userPhoto = resolveMediaUrl(authUser?.profile?.photo_url);
 
   // Room UI state
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -83,6 +89,11 @@ export function InterviewRoomPage() {
   const [camOn, setCamOn] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
   const [showCodingStudio, setShowCodingStudio] = useState(false);
+  const [showWhiteboard, setShowWhiteboard] = useState(false);
+  const [upgradedAnswers, setUpgradedAnswers] = useState<
+    Array<{ question: string; candidate_answer: string; executive_rewrite: string; why_better: string }>
+  >([]);
+  const [upgradingAnswers, setUpgradingAnswers] = useState(false);
   const [activePanelRole, setActivePanelRole] = useState<string>("");
   const [mediaError, setMediaError] = useState("");
   const [notes, setNotes] = useState("");
@@ -180,6 +191,9 @@ export function InterviewRoomPage() {
     }
     if (session?.interview_mode === "coding") {
       setShowCodingStudio(true);
+    }
+    if (session?.interview_mode === "system_design") {
+      setShowWhiteboard(true);
     }
     if (session?.status === "completed" && sessionId) {
       api
@@ -622,6 +636,17 @@ export function InterviewRoomPage() {
     }
   };
 
+  const handleUpgradeAnswers = async () => {
+    if (!sessionId) return;
+    setUpgradingAnswers(true);
+    try {
+      const { data } = await api.post(`/interviews/${sessionId}/upgrade-answers`);
+      setUpgradedAnswers(data.rewrites ?? []);
+    } finally {
+      setUpgradingAnswers(false);
+    }
+  };
+
   const downloadPdfReport = async () => {
     if (!sessionId) return;
     const resp = await api.get(`/analytics/sessions/${sessionId}/report.pdf`, {
@@ -712,27 +737,88 @@ export function InterviewRoomPage() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-white/[0.08]">
+          <div className="flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-white/[0.08]">
             <button
-              onClick={() => navigate(`/replay/${sessionId}`)}
-              className="rounded-xl border border-white/[0.12] bg-inset px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-amber-400/40"
+              onClick={handleUpgradeAnswers}
+              disabled={upgradingAnswers}
+              className="inline-flex items-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/15 px-4 py-2.5 text-sm font-semibold text-sky-200 hover:bg-sky-500/25 disabled:opacity-60"
             >
-              Open Full Replay
+              <Sparkles className="h-4 w-4" />
+              {upgradingAnswers ? "Rewriting Answers..." : "AI Staff Answer Rewriter"}
             </button>
-            <button
-              onClick={downloadPdfReport}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-inset px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-amber-400/40"
-            >
-              <Download className="h-4 w-4 accent-text" />
-              Download PDF Report
-            </button>
-            <button
-              onClick={() => navigate("/dashboard")}
-              className="btn-executive rounded-xl px-5 py-2.5 text-sm"
-            >
-              Return to Candidate Dashboard
-            </button>
+
+            <div className="flex flex-wrap justify-end gap-3">
+              <button
+                onClick={() => navigate(`/replay/${sessionId}`)}
+                className="rounded-xl border border-white/[0.12] bg-inset px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-amber-400/40"
+              >
+                Open Full Replay
+              </button>
+              <button
+                onClick={() =>
+                  downloadReadinessCardPng({
+                    candidateName: authUser?.full_name || "Candidate",
+                    sessionTitle: session.title,
+                    mode: session.interview_mode,
+                    overallScore: evaluationReport.overall_score,
+                    technicalScore: evaluationReport.technical_score,
+                    communicationScore: evaluationReport.communication_score,
+                    relevanceScore: evaluationReport.relevance_score,
+                    problemSolvingScore: evaluationReport.problem_solving_score,
+                    projectScore: evaluationReport.project_understanding_score,
+                  })
+                }
+                className="inline-flex items-center gap-2 rounded-xl border border-purple-400/40 bg-purple-500/15 px-4 py-2.5 text-sm font-semibold text-purple-200 hover:bg-purple-500/25"
+              >
+                <Award className="h-4 w-4" />
+                Share Card (PNG)
+              </button>
+              <button
+                onClick={downloadPdfReport}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/[0.12] bg-inset px-4 py-2.5 text-sm font-semibold text-slate-200 hover:border-amber-400/40"
+              >
+                <Download className="h-4 w-4 accent-text" />
+                Download PDF Report
+              </button>
+              <button
+                onClick={() => navigate("/dashboard")}
+                className="btn-executive rounded-xl px-5 py-2.5 text-sm"
+              >
+                Return to Candidate Dashboard
+              </button>
+            </div>
           </div>
+
+          {upgradedAnswers.length > 0 && (
+            <div className="space-y-3 pt-4 border-t border-white/[0.08]">
+              <h3 className="font-display text-base font-bold text-white flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-sky-400" />
+                Your Answers vs Staff-Level Executive Rewrites
+              </h3>
+              <div className="space-y-3">
+                {upgradedAnswers.map((item, i) => (
+                  <div key={i} className="rounded-xl border border-white/[0.1] bg-inset p-4 space-y-2.5 text-xs">
+                    <p className="font-semibold text-sky-300">Q: {item.question}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="rounded-lg border border-white/[0.08] bg-canvas p-3">
+                        <span className="font-mono text-[10px] text-slate-400 uppercase block mb-1">
+                          Your Original Answer
+                        </span>
+                        <p className="text-slate-300 leading-relaxed">{item.candidate_answer}</p>
+                      </div>
+                      <div className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 p-3">
+                        <span className="font-mono text-[10px] text-emerald-300 uppercase block mb-1">
+                          Staff-Level Upgrade
+                        </span>
+                        <p className="text-white leading-relaxed">{item.executive_rewrite}</p>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-amber-300 font-mono">Why stronger: {item.why_better}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -965,6 +1051,11 @@ export function InterviewRoomPage() {
                 <CodingStudioPanel sessionId={sessionId} />
               </div>
             )}
+            {showWhiteboard && (
+              <div className="min-h-[360px] h-full overflow-y-auto rounded-2xl border border-white/[0.1] bg-canvas p-4">
+                <SystemDesignCanvas compact />
+              </div>
+            )}
           </div>
         </div>
 
@@ -1154,6 +1245,65 @@ export function InterviewRoomPage() {
               )}
             </div>
 
+            {(() => {
+              const allSpoken = [
+                ...transcripts.filter((t) => t.speaker_type === "candidate").map((t) => t.text),
+                pendingSpoken,
+                interimSpeech,
+              ]
+                .filter(Boolean)
+                .join(" ");
+              if (!allSpoken.trim()) return null;
+              const tele = analyzeSpeechTurn(allSpoken, Math.max(elapsedSec, 20));
+              return (
+                <div className="mx-3 mb-2 rounded-xl border border-sky-400/25 bg-sky-500/10 px-3 py-2 text-[10px] space-y-1.5">
+                  <div className="flex items-center justify-between font-mono">
+                    <span className="text-sky-300 font-semibold">SPEECH CLARITY HUD</span>
+                    <span
+                      className={
+                        tele.paceStatus === "optimal"
+                          ? "text-emerald-300"
+                          : tele.paceStatus === "fast"
+                          ? "text-amber-300"
+                          : "text-slate-300"
+                      }
+                    >
+                      {tele.wpm} WPM ({tele.paceStatus.replace("_", " ")})
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1 font-mono">
+                    <span
+                      className={`rounded px-1.5 py-0.5 ${
+                        tele.fillerCount === 0
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : "bg-amber-500/20 text-amber-200"
+                      }`}
+                    >
+                      Fillers: {tele.fillerCount}
+                    </span>
+                    {[
+                      ["S", tele.starSignals.situation],
+                      ["T", tele.starSignals.task],
+                      ["A", tele.starSignals.action],
+                      ["R", tele.starSignals.result],
+                      ["Metrics", tele.starSignals.hasMetrics],
+                    ].map(([lbl, hit]) => (
+                      <span
+                        key={String(lbl)}
+                        className={`rounded px-1.5 py-0.5 border ${
+                          hit
+                            ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-200"
+                            : "border-white/10 bg-black/25 text-slate-400"
+                        }`}
+                      >
+                        {lbl}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+
             {(micOn || pendingSpoken || interimSpeech) && (
               <div className="mx-3 mb-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] flex items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -1260,6 +1410,18 @@ export function InterviewRoomPage() {
         >
           <Code2 className="h-4 w-4" />
           Coding Studio
+        </button>
+
+        <button
+          onClick={() => setShowWhiteboard((s) => !s)}
+          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-xs font-medium ${
+            showWhiteboard
+              ? "accent-pill"
+              : "border-white/[0.08] bg-canvas text-slate-200 hover:border-sky-400/40"
+          }`}
+        >
+          <Layers className="h-4 w-4 text-sky-400" />
+          Whiteboard
         </button>
 
         <button

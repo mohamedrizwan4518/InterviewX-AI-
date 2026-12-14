@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EMPTY_PROFILE_DRAFT, toDossierPayload } from "./components/CandidateProfileEditor";
 import { TRANSLATIONS } from "./i18n/translations";
 import { buildInterviewWsUrl, resolveMediaUrl } from "./services/api";
+import { analyzeSpeechTurn } from "./utils/speechTelemetry";
 import { selectVoice } from "./utils/speechVoice";
 
 describe("API helpers & platform utilities", () => {
@@ -80,5 +81,21 @@ describe("API helpers & platform utilities", () => {
       language: "English",
     });
     expect(maleHost?.name).toContain("David");
+  });
+
+  it("computes real-time WPM pace, filler-word radar, and STAR+metrics signals", () => {
+    const tele = analyzeSpeechTurn(
+      "During our Q3 outage, I was responsible for the API gateway and um I basically designed a Redis rate limiter that reduced p99 latency by 42% for 50k users.",
+      30
+    );
+    expect(tele.wordCount).toBeGreaterThan(20);
+    expect(tele.wpm).toBeGreaterThan(40);
+    expect(tele.fillerCount).toBe(2);
+    expect(tele.fillersFound["um / uh"]).toBe(1);
+    expect(tele.fillersFound["basically"]).toBe(1);
+    expect(tele.starSignals.situation).toBe(true);
+    expect(tele.starSignals.action).toBe(true);
+    expect(tele.starSignals.result).toBe(true);
+    expect(tele.starSignals.hasMetrics).toBe(true);
   });
 });

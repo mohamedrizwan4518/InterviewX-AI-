@@ -4,6 +4,7 @@ import {
   Compass,
   Globe,
   IndianRupee,
+  Layers,
   LayoutDashboard,
   LogOut,
   Settings,
@@ -144,6 +145,13 @@ export function Navbar() {
               >
                 <Zap className="h-3.5 w-3.5 accent-text" />
                 {t.arena}
+              </Link>
+              <Link
+                to="/architecture"
+                className="hidden md:inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium text-slate-300 hover:text-white hover:bg-white/[0.05] transition-colors"
+              >
+                <Layers className="h-3.5 w-3.5 text-sky-400" />
+                Design Lab
               </Link>
               <Link
                 to="/coach"
