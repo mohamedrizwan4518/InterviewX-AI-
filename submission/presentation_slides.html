@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurelia Prep — Internship Presentation Deck</title>
+  <style>
+    :root {
+      --bg: #070b1e;
+      --card: rgba(15, 23, 53, 0.85);
+      --cyan: #38bdf8;
+      --violet: #a855f7;
+      --gold: #fbbf24;
+      --emerald: #10b981;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      background-image:
+        radial-gradient(ellipse 75% 50% at 15% 0%, rgba(56, 189, 248, 0.2), transparent 65%),
+        radial-gradient(ellipse 65% 45% at 88% 12%, rgba(168, 85, 247, 0.2), transparent 65%);
+      color: var(--text);
+      font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .deck { flex: 1; display: flex; align-items: center; justify-content: center; padding: 28px 44px; }
+    .slide {
+      display: none;
+      width: 100%;
+      max-width: 1180px;
+      min-height: 600px;
+      background: var(--card);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 28px;
+      padding: 48px 54px;
+      box-shadow: 0 28px 80px -20px rgba(0, 0, 0, 0.8);
+      flex-direction: column;
+      justify-content: space-between;
+      animation: fadeIn 0.28s ease;
+    }
+    .slide.active { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font: 700 12px monospace;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--cyan);
+      margin-bottom: 18px;
+    }
+    h1 { font-size: 54px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; }
+    h2 { font-size: 36px; line-height: 1.15; font-weight: 800; margin-bottom: 22px; letter-spacing: -0.02em; }
+    .grad {
+      background: linear-gradient(120deg, var(--cyan), var(--violet), var(--gold));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    p.lead { font-size: 20px; color: var(--muted); line-height: 1.55; max-width: 820px; margin-top: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; margin-top: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 14px; }
+    .box {
+      background: rgba(5, 8, 22, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      padding: 22px;
+    }
+    .box h3 { font-size: 18px; margin-bottom: 10px; color: #fff; }
+    .box p, .box li { font-size: 15px; color: var(--muted); line-height: 1.55; }
+    ul { padding-left: 18px; }
+    li { margin-bottom: 6px; }
+    .arch-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .arch-box {
+      background: rgba(5, 8, 22, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .arch-box small { display: block; font: 700 11px monospace; color: var(--gold); margin-bottom: 6px; }
+    .arch-box h4 { font-size: 16px; margin-bottom: 8px; }
+    .arch-box p { font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .stat { font: 800 40px monospace; color: var(--emerald); }
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 44px 20px;
+      font: 13px monospace;
+      color: #94a3b8;
+    }
+    .controls button {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+    .controls button:hover { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); }
+    .logo-row { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+    .logo-row img { width: 56px; height: 56px; border-radius: 14px; border: 1px solid rgba(56, 189, 248, 0.45); object-fit: cover; }
+  </style>
+</head>
+<body>
+  <main class="deck">
+    <!-- Slide 1 -->
+    <section class="slide active">
+      <div>
+        <div class="logo-row">
+          <img src="../frontend/public/aurelia-logo.jpg" alt="Aurelia Prep Logo" />
+          <span style="font-weight:800;font-size:22px;">Aurelia <span class="grad">Prep</span></span>
+        </div>
+        <span class="pill">Internship Project Presentation</span>
+        <h1>Face the Interview.<br/>Master the Experience.<br/><span class="grad">Get Hired.</span></h1>
+        <p class="lead">
+          An AI-powered, real-time corporate video interview simulation platform featuring photorealistic streaming avatars, resume RAG intelligence, isolated live coding, and interactive system design whiteboarding.
+        </p>
+      </div>
+      <div class="grid-3">
+        <div class="box"><small style="color:var(--cyan);font-family:monospace;">LIVE FRONTEND</small><p style="color:#fff;margin-top:4px;font-weight:600;">aurelia-prep.vercel.app</p></div>
+        <div class="box"><small style="color:var(--violet);font-family:monospace;">LIVE BACKEND API</small><p style="color:#fff;margin-top:4px;font-weight:600;">interviewx-backend-kuly.onrender.com</p></div>
+        <div class="box"><small style="color:var(--gold);font-family:monospace;">REPOSITORY</small><p style="color:#fff;margin-top:4px;font-weight:600;">github.com/mohamedrizwan4518/InterviewX-AI-</p></div>
+      </div>
+    </section>
+
+    <!-- Slide 2 -->
+    <section class="slide">
+      <div>
+        <span class="pill">01 · Conceptual Idea</span>
+        <h2>Why Traditional Interview Prep <span class="grad">Fails Candidates</span></h2>
+        <div class="grid-2">
+          <div class="box">
+            <h3>The Real-World Gap</h3>
+            <ul>
+              <li>Static question lists cannot react to what a candidate actually explains.</li>
+              <li>Text chatbots lack realistic video-call pacing, voice pressure, and mid-sentence interruptions.</li>
+              <li>Generic feedback ignores specific gaps between a candidate's PDF resume and a target Job Description.</li>
+              <li>No unified tool links live behavioral questioning, multi-language coding, and system architecture review.</li>
+            </ul>
+          </div>
+          <div class="box" style="border-color: rgba(56,189,248,0.4);">
+            <h3>The Aurelia Prep Solution</h3>
+            <ul>
+              <li><strong>Teams/Meet Video Room:</strong> 12 male &amp; female AI-generated corporate hosts with WebRTC video &amp; distinct voices.</li>
+              <li><strong>Contextual Follow-ups:</strong> Reads PDF/DOCX resumes &amp; probes specific projects dynamically.</li>
+              <li><strong>Real-Time Barge-In:</strong> Voice Activity Detection (VAD) lets candidates interrupt naturally.</li>
+              <li><strong>14 Corporate Modes + 14 Company Templates:</strong> End-to-end simulation from HR screening to final offer bar.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:#94a3b8;">Every AI interviewer is transparently disclosed as AI-generated and avoids unfounded facial/emotion claims.</p>
+    </section>
+
+    <!-- Slide 3 -->
+    <section class="slide">
+      <div>
+        <span class="pill">02 · Core Experience</span>
+        <h2>Complete Preparation Lifecycle <span class="grad">in One Studio</span></h2>
+        <div class="grid-3">
+          <div class="box">
+            <h3>1. Resume &amp; JD X-Ray</h3>
+            <p>PyMuPDF + python-docx extract skills, projects, and education; Qdrant vector RAG indexes resume chunks for grounded cross-questioning.</p>
+          </div>
+          <div class="box">
+            <h3>2. Multi-Agent Panel &amp; GD</h3>
+            <p>HR Manager, Technical Lead, Senior Engineer, and Hiring Manager coordinate via shared session memory without repeating questions.</p>
+          </div>
+          <div class="box">
+            <h3>3. Live Coding &amp; Whiteboard</h3>
+            <p>Monaco Editor (Python, JS, Java, C++, SQL) runs in an isolated sandbox alongside an interactive System Design Whiteboard.</p>
+          </div>
+          <div class="box">
+            <h3>4. Speech Clarity HUD</h3>
+            <p>Live zero-latency telemetry calculates WPM pace, detects filler words, and lights up STAR + quantitative metric signals.</p>
+          </div>
+          <div class="box">
+            <h3>5. 1-Click Staff Rewriter</h3>
+            <p>Compares the candidate's actual spoken transcript side-by-side against a sharp Staff-level rewrite with concrete metrics.</p>
+          </div>
+          <div class="box">
+            <h3>6. Reports &amp; PNG Cards</h3>
+            <p>Generates 5-category scorecards, downloadable PyMuPDF PDF evaluation reports, consent-gated replay, and 1200x630 PNG badges.</p>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--cyan);">→ Live Product Demo Walkthrough on aurelia-prep.vercel.app</p>
+    </section>
+
+    <!-- Slide 4 -->
+    <section class="slide">
+      <div>
+        <span class="pill">03 · System Architecture</span>
+        <h2>Modular Full-Stack <span class="grad">Microservice Architecture</span></h2>
+        <div class="arch-row">
+          <div class="arch-box">
+            <small>FRONTEND (VERCEL)</small>
+            <h4>React 18 + Vite + TS</h4>
+            <p>Tailwind CSS, Framer Motion scroll choreography, Zustand, TanStack Query, Monaco Editor, Web Speech API + VAD.</p>
+          </div>
+          <div class="arch-box">
+            <small>API &amp; WS TIER (RENDER)</small>
+            <h4>FastAPI + Uvicorn</h4>
+            <p>11 REST routers + WebSocket room orchestration (`/ws/interview/{id}`), JWT + bcrypt auth, consent-gated media endpoints.</p>
+          </div>
+          <div class="arch-box">
+            <small>AI &amp; AVATAR BROKERS</small>
+            <h4>Gemini 3.5 + Tavus CVI</h4>
+            <p>Dual LLM failover (Gemini / OpenAI), custom cached Tavus personas (`/v2/personas`), OpenAI Realtime WebRTC token issuer.</p>
+          </div>
+          <div class="arch-box">
+            <small>DATA &amp; ISOLATION</small>
+            <h4>Postgres 18 + Sandbox</h4>
+            <p>21 SQLAlchemy ORM models, Redis cache fallback, Qdrant RAG vectors, and isolated `:8090` code execution container.</p>
+          </div>
+        </div>
+        <div class="box" style="margin-top:20px;">
+          <h3>Production Request Flow</h3>
+          <p>Browser captures candidate speech via Web Speech + VAD → streams over WebSocket (with automatic REST fallback) → FastAPI enriches prompt with Qdrant resume chunks &amp; session memory → Gemini generates dynamic follow-up → Tavus CVI / voice synthesis responds → Turn saved to PostgreSQL.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 5 -->
+    <section class="slide">
+      <div>
+        <span class="pill">04 · Real-Time AI &amp; RAG Pipeline</span>
+        <h2>Dynamic Interview Intelligence <span class="grad">Under the Hood</span></h2>
+        <div class="grid-2">
+          <div class="box">
+            <h3>Conversational Resilience</h3>
+            <ul>
+              <li>Continuous `SpeechRecognition` auto-restart across natural pauses with `1.5s` silence debounce.</li>
+              <li>Explicit echo-loop guard pauses capture while AI speaks and supports mid-sentence barge-in (`interrupted` state).</li>
+              <li>Per-interviewer Tavus personas (`tts_engine: "tavus-auto"`) plus gender/accent-matched fallback synthesis.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>Resume RAG &amp; Adaptive Difficulty</h3>
+            <ul>
+              <li>PyMuPDF &amp; python-docx parse uploaded resumes into structured skills, projects, and completeness scores.</li>
+              <li>Adaptive engine increases depth or pivots to simpler clarifying questions based on answer accuracy.</li>
+              <li>Multilingual UI and interview loops across English, Tamil (தமிழ்), and Hindi (हिन्दी).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 6 -->
+    <section class="slide">
+      <div>
+        <span class="pill">05 · Security &amp; Ethical AI</span>
+        <h2>Enterprise Security &amp; <span class="grad">Privacy Controls</span></h2>
+        <div class="grid-2">
+          <div class="box">
+            <h3>Application &amp; Execution Security</h3>
+            <ul>
+              <li><strong>Zero Frontend Secrets:</strong> Gemini, OpenAI, and Tavus keys stay exclusively in backend environment variables.</li>
+              <li><strong>Isolated Sandbox (`:8090`):</strong> Candidate Python, Java, C++, JS, and SQL code executes in a separate service with strict timeouts—never inside FastAPI.</li>
+              <li><strong>Auth &amp; Validation:</strong> Salted `bcrypt` hashes, HS256 JWT access/refresh tokens, file type &amp; 10 MB size checks.</li>
+            </ul>
+          </div>
+          <div class="box">
+            <h3>Consent &amp; Responsible AI</h3>
+            <ul>
+              <li><strong>Consent-First Recording:</strong> Off by default; backend returns `403` without explicit opt-in, plus user deletion &amp; 30-day retention purge.</li>
+              <li><strong>Transparent Identity:</strong> Every host is clearly labeled AI-Generated; no unauthorized real-person impersonation.</li>
+              <li><strong>Objective Rubrics:</strong> Scores technical correctness &amp; clarity—never claims to measure honesty from facial appearance.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 7 -->
+    <section class="slide">
+      <div>
+        <span class="pill">06 · Flagship Innovations</span>
+        <h2>4 Features Built Beyond <span class="grad">Standard Mock Apps</span></h2>
+        <div class="grid-2">
+          <div class="box">
+            <h3>1. System Design Whiteboard + AI SPOF Review</h3>
+            <p>Drag-and-drop architecture canvas (`CDN`, `Load Balancer`, `Redis`, `Kafka`, `Vector DB`, `PostgreSQL`) wired with animated protocol edges and reviewed via `/api/v1/architecture/review`.</p>
+          </div>
+          <div class="box">
+            <h3>2. Live Speech Clarity Telemetry HUD</h3>
+            <p>Real-time WPM pace monitor, filler-word counter (`um/uh`, `like`, `basically`), and live STAR + metrics indicators inside the interview room.</p>
+          </div>
+          <div class="box">
+            <h3>3. 1-Click AI Staff Answer Rewriter</h3>
+            <p>Turns actual session Q&amp;A turns into side-by-side Original vs Staff-Level Executive Rewrites explaining missing metrics and trade-offs.</p>
+          </div>
+          <div class="box">
+            <h3>4. Spatial 3-Mode Telemetry Dashboard</h3>
+            <p>Switchable Hologram Obsidian, Emerald Luxury, and Cyber Telemetry workspaces with Circular Readiness Ring, Wave Trajectory, and 6-Axis Hexagonal Skill Radar.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 8 -->
+    <section class="slide">
+      <div>
+        <span class="pill">07 · Verification &amp; Cloud Deployment</span>
+        <h2>Tested End-to-End &amp; <span class="grad">Live in Production</span></h2>
+        <div class="grid-3">
+          <div class="box"><div class="stat">12 / 12</div><p style="margin-top:8px;">Backend `pytest` integration tests passing (Auth, WS, RAG, Sandbox, Tavus Persona, Architecture Review, Rewriter).</p></div>
+          <div class="box"><div class="stat">6 / 6</div><p style="margin-top:8px;">Frontend `Vitest` unit tests passing + clean strict TypeScript (`tsc -b && vite build`) production bundle.</p></div>
+          <div class="box"><div class="stat">21</div><p style="margin-top:8px;">SQLAlchemy ORM models running on managed PostgreSQL 18 (Render) + auto-updating Vercel frontend.</p></div>
+        </div>
+        <div class="box" style="margin-top:20px;border-color:rgba(16,185,129,0.4);">
+          <h3>Live Deployment Links</h3>
+          <p><strong>Frontend:</strong> https://aurelia-prep.vercel.app &nbsp;|&nbsp; <strong>Backend:</strong> https://interviewx-backend-kuly.onrender.com &nbsp;|&nbsp; <strong>Repo:</strong> github.com/mohamedrizwan4518/InterviewX-AI-</p>
+        </div>
+      </div>
+      <p style="font-size:14px;color:var(--gold);font-weight:700;">Thank you! Ready for Q&amp;A and Live Walkthrough.</p>
+    </section>
+  </main>
+
+  <footer class="footer-bar">
+    <span id="slide-counter">Slide 1 / 8 • Use ← / → Arrow Keys or Buttons (Press F11 for Fullscreen)</span>
+    <div class="controls">
+      <button onclick="prevSlide()">← Previous</button>
+      <button onclick="nextSlide()">Next →</button>
+    </div>
+  </footer>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let idx = 0;
+    function show(i) {
+      idx = (i + slides.length) % slides.length;
+      slides.forEach((s, k) => s.classList.toggle('active', k === idx));
+      document.getElementById('slide-counter').textContent =
+        `Slide ${idx + 1} / ${slides.length} • Use ← / → Arrow Keys or Buttons (Press F11 for Fullscreen)`;
+    }
+    function nextSlide() { show(idx + 1); }
+    function prevSlide() { show(idx - 1); }
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+      if (e.key === 'ArrowLeft') prevSlide();
+    });
+  </script>
+</body>
+</html>
