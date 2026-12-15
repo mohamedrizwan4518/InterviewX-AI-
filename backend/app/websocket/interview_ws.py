@@ -14,6 +14,7 @@ from app.agents.panel_orchestrator import (
     select_panel_agent,
 )
 from app.ai.interviewer_engine import build_interviewer_system_prompt, generate_ai_turn
+from app.core.config import get_settings
 from app.core.security import decode_token
 from app.database.session import SessionLocal
 from app.services.redis_cache import cache_service
@@ -42,6 +43,9 @@ async def interview_websocket(websocket: WebSocket, session_id: str, token: str 
       - barge-in interruption events from candidate VAD
       - candidate utterance submission + dynamic AI reply + transcript persistence
     """
+    if get_settings().MAINTENANCE_MODE:
+        await websocket.close(code=1013)
+        return
     if not token:
         await websocket.close(code=4401)
         return

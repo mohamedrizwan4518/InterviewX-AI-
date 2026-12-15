@@ -12,8 +12,10 @@ import { CoachPage } from "./pages/CoachPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { InterviewRoomPage } from "./pages/InterviewRoomPage";
 import { LandingPage } from "./pages/LandingPage";
+import { MaintenancePage } from "./pages/MaintenancePage";
 import { ReplayPage } from "./pages/ReplayPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SITE_MAINTENANCE_MODE } from "./config/maintenance";
 import { useAuthStore } from "./stores/authStore";
 
 const queryClient = new QueryClient({
@@ -36,6 +38,9 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
 }
 
 export function App() {
+  if (SITE_MAINTENANCE_MODE) {
+    return <MaintenancePage />;
+  }
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>

@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "InterviewX AI"
+    MAINTENANCE_MODE: bool = True
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
     API_V1_PREFIX: str = "/api/v1"

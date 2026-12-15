@@ -13,6 +13,7 @@ TEST_DB_PATH = Path("./test_interviewx.db")
 os.environ["DATABASE_URL"] = f"sqlite:///{TEST_DB_PATH}"
 os.environ["ENVIRONMENT"] = "development"
 os.environ["UPLOAD_DIR"] = "./test_uploads"
+os.environ["MAINTENANCE_MODE"] = "false"
 
 from app.main import app  # noqa: E402
 from app.database.session import Base, engine  # noqa: E402
@@ -849,3 +850,17 @@ def test_websocket_webrtc_signaling_and_realtime_token_gate(client: TestClient):
         assert ack["type"] == "webrtc_offer_ack"
         assert ack["video_published"] is True
         assert ack["audio_published"] is True
+
+
+def test_maintenance_mode_blocks_public_and_api_access(client: TestClient):
+    with patch("app.main.get_settings") as mock_s:
+        mock_s.return_value.MAINTENANCE_MODE = True
+        assert client.get("/health").status_code == 200
+        blocked_hosts = client.get("/api/v1/interviewers")
+        assert blocked_hosts.status_code == 503
+        assert blocked_hosts.json()["maintenance_mode"] is True
+        blocked_login = client.post(
+            "/api/v1/auth/login",
+            json={"email": "admin@interviewx.ai", "password": "AdminInterviewX@2026"},
+        )
+        assert blocked_login.status_code == 503
