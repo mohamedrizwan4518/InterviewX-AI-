@@ -247,7 +247,7 @@ export function ScrollCinemaShowcase({ interviewers }: Props) {
                   <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
                   <span className="ml-2 font-mono text-[11px] text-slate-300">
-                    aurelia-prep · chapter-{CHAPTERS[activeStage].step}
+                    interviewx-ai · chapter-{CHAPTERS[activeStage].step}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -468,7 +468,7 @@ export function ScrollCinemaShowcase({ interviewers }: Props) {
                       <div className="relative h-36 rounded-2xl overflow-hidden border border-white/[0.1] bg-inset">
                         <img
                           src="/story/scene3.jpg"
-                          alt="Candidate coding inside Aurelia Prep Monaco studio"
+                          alt="Candidate coding inside InterviewX AI Monaco studio"
                           className="h-full w-full object-cover animate-kenburns"
                         />
                         <div className="absolute inset-0 bg-gradient-to-r from-[#050816]/90 via-[#050816]/45 to-transparent" />

@@ -30,10 +30,15 @@ import {
   Wifi,
 } from "lucide-react";
 import { CodingStudioPanel } from "../components/CodingStudioPanel";
+import {
+  type AvatarSessionInfo,
+  PhotorealisticAvatarStage,
+} from "../components/PhotorealisticAvatarStage";
 import { SystemDesignCanvas } from "../components/SystemDesignCanvas";
 import { api, buildInterviewWsUrl, resolveMediaUrl } from "../services/api";
 import { useAuthStore } from "../stores/authStore";
 import { downloadReadinessCardPng } from "../utils/readinessCard";
+import { OpenAIRealtimeWebRTCClient } from "../utils/realtimeWebrtc";
 import { analyzeSpeechTurn } from "../utils/speechTelemetry";
 import { speakAsInterviewer } from "../utils/speechVoice";
 import type {
@@ -42,17 +47,6 @@ import type {
   InterviewSession,
   TranscriptEntry,
 } from "../types";
-
-interface AvatarSessionInfo {
-  configured: boolean;
-  provider: string;
-  mode: string;
-  session_id?: string;
-  stream_url?: string;
-  session_token?: string;
-  message: string;
-  required_env_vars: string[];
-}
 
 interface SpeechRecognitionInstance {
   continuous: boolean;
@@ -90,6 +84,8 @@ export function InterviewRoomPage() {
   const [screenSharing, setScreenSharing] = useState(false);
   const [showCodingStudio, setShowCodingStudio] = useState(false);
   const [showWhiteboard, setShowWhiteboard] = useState(false);
+  const [webrtcMediaStatus, setWebrtcMediaStatus] = useState("Local Media Standby");
+  const [realtimeVoiceActive, setRealtimeVoiceActive] = useState(false);
   const [upgradedAnswers, setUpgradedAnswers] = useState<
     Array<{ question: string; candidate_answer: string; executive_rewrite: string; why_better: string }>
   >([]);
@@ -123,6 +119,8 @@ export function InterviewRoomPage() {
   } | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
+  const roomPeerRef = useRef<RTCPeerConnection | null>(null);
+  const realtimeRef = useRef<OpenAIRealtimeWebRTCClient | null>(null);
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const screenVideoRef = useRef<HTMLVideoElement | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -226,6 +224,10 @@ export function InterviewRoomPage() {
 
   const speakText = useCallback(
     (text: string) => {
+      if (realtimeRef.current) {
+        // OpenAI Realtime WebRTC streams native low-latency audio directly; avoid double TTS playback
+        return;
+      }
       if (!speakerOnRef.current || typeof window === "undefined" || !("speechSynthesis" in window)) {
         setConvState("listening");
         return;
@@ -253,6 +255,7 @@ export function InterviewRoomPage() {
   );
 
   const handleInterrupt = useCallback(() => {
+    realtimeRef.current?.interrupt();
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -376,6 +379,31 @@ export function InterviewRoomPage() {
     };
   }, [sessionId, session?.status, speakText]);
 
+  const publishRoomMedia = useCallback(async (stream: MediaStream) => {
+    try {
+      roomPeerRef.current?.close();
+      const pc = new RTCPeerConnection();
+      roomPeerRef.current = pc;
+      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(
+          JSON.stringify({
+            type: "webrtc_offer",
+            sdp_len: offer.sdp?.length ?? 0,
+            video_published: stream.getVideoTracks().some((t) => t.readyState === "live"),
+            audio_published: stream.getAudioTracks().some((t) => t.readyState === "live"),
+            ice_state: pc.iceConnectionState,
+          })
+        );
+      }
+      setWebrtcMediaStatus("WebRTC Media Published");
+    } catch {
+      // Non-blocking fallback
+    }
+  }, []);
+
   // Camera Toggle
   const toggleCamera = async () => {
     setMediaError("");
@@ -391,6 +419,7 @@ export function InterviewRoomPage() {
         localVideoRef.current.srcObject = stream;
       }
       setCamOn(true);
+      await publishRoomMedia(stream);
       if (session?.recording_consent && typeof MediaRecorder !== "undefined" && !mediaRecorderRef.current) {
         try {
           const rec = new MediaRecorder(stream, { mimeType: "video/webm" });
@@ -422,6 +451,9 @@ export function InterviewRoomPage() {
         submitCandidateAnswer(spokenBufferRef.current.trim());
       }
       localStreamRef.current?.getAudioTracks().forEach((t) => t.stop());
+      realtimeRef.current?.disconnect();
+      realtimeRef.current = null;
+      setRealtimeVoiceActive(false);
       try {
         recognitionRef.current?.stop();
       } catch {
@@ -439,6 +471,32 @@ export function InterviewRoomPage() {
       localStreamRef.current = stream;
       micOnRef.current = true;
       setMicOn(true);
+      await publishRoomMedia(stream);
+
+      // Connect OpenAI Realtime WebRTC full-duplex audio if backend OPENAI_API_KEY is configured
+      if (sessionId && !realtimeRef.current) {
+        const rtClient = new OpenAIRealtimeWebRTCClient({
+          onStateChange: (st) => {
+            if (st === "speaking" || st === "listening") setConvState(st);
+          },
+          onCandidateTranscript: (text) => {
+            if (text) submitCandidateAnswer(text, false);
+          },
+          onAiTranscriptDelta: (partial) => setLatestCaption(partial),
+          onAiTranscriptDone: (finalReply) => {
+            setLatestCaption(finalReply);
+          },
+        });
+        rtClient.connect(sessionId, stream).then((res) => {
+          if (res.connected) {
+            realtimeRef.current = rtClient;
+            setRealtimeVoiceActive(true);
+          } else {
+            rtClient.disconnect();
+            setRealtimeVoiceActive(false);
+          }
+        });
+      }
 
       // Web Audio VAD level monitor for automatic barge-in interruption
       const audioCtx = new AudioContext();
@@ -619,6 +677,8 @@ export function InterviewRoomPage() {
       }
       localStreamRef.current?.getTracks().forEach((t) => t.stop());
       screenStreamRef.current?.getTracks().forEach((t) => t.stop());
+      roomPeerRef.current?.close();
+      realtimeRef.current?.disconnect();
       recognitionRef.current?.stop();
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       const { data } = await api.post(`/interviews/${sessionId}/end`);
@@ -655,7 +715,7 @@ export function InterviewRoomPage() {
     const url = URL.createObjectURL(new Blob([resp.data], { type: "application/pdf" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `aurelia-prep-report-${sessionId.slice(0, 8)}.pdf`;
+    a.download = `interviewx-report-${sessionId.slice(0, 8)}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -859,6 +919,9 @@ export function InterviewRoomPage() {
           <span className="font-mono text-slate-200 bg-black/35 border border-white/[0.08] rounded-lg px-2.5 py-1">
             {formatTimer(elapsedSec)} / {session.duration_minutes}:00
           </span>
+          <span className="font-mono text-[10px] rounded-lg border border-sky-400/30 bg-sky-500/10 px-2.5 py-1 text-sky-200 hidden md:inline">
+            {realtimeVoiceActive ? "OpenAI Realtime WebRTC" : webrtcMediaStatus}
+          </span>
           <span
             className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium ${
               wsStatus === "connected"
@@ -917,86 +980,47 @@ export function InterviewRoomPage() {
               </span>
             </div>
 
-            {/* Real WebRTC Stream OR Honest Provider Configuration Card */}
-            {avatarInfo?.configured && avatarInfo.stream_url ? (
-              <iframe
-                src={avatarInfo.stream_url}
-                title="Photorealistic AI Interviewer Stream"
-                allow="camera; microphone; autoplay; display-capture"
-                className="absolute inset-0 h-full w-full border-0"
-              />
-            ) : (
-              <div className="z-10 mx-auto max-w-xl px-6 text-center space-y-4">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.12] bg-canvas accent-text">
-                  <Video className="h-7 w-7" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-[#FAF8F5]">
-                    {session.interviewer?.name} — {session.interviewer?.role_title}
-                  </h2>
-                  <p className="mt-1 text-xs text-slate-400">
-                    {session.interviewer?.specialty} • {session.interviewer?.accent}
-                  </p>
-                </div>
+            {/* Direct WebRTC SDK Stream (Tavus Daily / LiveAvatar / Simli) OR Honest Provider Card */}
+            <PhotorealisticAvatarStage
+              avatarInfo={avatarInfo}
+              interviewer={session.interviewer}
+              micOn={micOn}
+              camOn={camOn}
+              speakerOn={speakerOn}
+              onWebRtcStatusChange={setWebrtcMediaStatus}
+            />
 
-                <div className="rounded-xl border border-white/[0.1] bg-canvas/90 p-4 text-left text-xs space-y-2">
-                  {avatarInfo === null ? (
-                    <>
-                      <p className="font-semibold accent-text flex items-center gap-2">
-                        <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse" />
-                        Establishing Photorealistic WebRTC Avatar Stream...
-                      </p>
-                      <p className="text-slate-300 leading-relaxed">
-                        Provisioning live human video &amp; lip-sync room with{" "}
-                        <strong className="text-[#FAF8F5]">{session.interviewer?.name}</strong>.
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="font-semibold text-amber-300">
-                        Photorealistic Streaming Avatar Provider Not Configured
-                      </p>
-                      <p className="text-slate-300 leading-relaxed">{avatarInfo.message}</p>
-                      {avatarInfo.required_env_vars && avatarInfo.required_env_vars.length > 0 && (
-                        <p className="font-mono text-[11px] text-slate-400">
-                          Required backend .env keys: {avatarInfo.required_env_vars.join(", ")}
-                        </p>
-                      )}
-                    </>
-                  )}
+            {(session.interview_mode === "group_discussion" || session.is_panel_mode) && !avatarInfo?.configured && (
+              <div className="z-10 mx-auto max-w-xl px-6 pb-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-left">
+                  {(session.interview_mode === "group_discussion"
+                    ? ["Data & Feasibility Peer", "Product & Strategy Peer", "Architecture & Risk Peer", "Candidate (You)"]
+                    : ["HR Manager", "Technical Lead", "Senior Engineer", "Hiring Manager"]
+                  ).map((panelRole) => {
+                    const isSpeaking = activePanelRole === panelRole;
+                    return (
+                      <div
+                        key={panelRole}
+                        className={`rounded-lg border p-2.5 text-[11px] ${
+                          isSpeaking
+                            ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-200"
+                            : "border-white/[0.08] bg-canvas/80 text-slate-300"
+                        }`}
+                      >
+                        <span className="font-semibold accent-text block">
+                          {panelRole.includes("You") ? panelRole : `${panelRole} (AI)`}
+                        </span>
+                        <span>
+                          {panelRole.includes("You")
+                            ? "Active Participant"
+                            : isSpeaking
+                            ? "Speaking Turn"
+                            : "Context Synced"}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
-
-                {(session.interview_mode === "group_discussion" || session.is_panel_mode) && (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-left">
-                    {(session.interview_mode === "group_discussion"
-                      ? ["Data & Feasibility Peer", "Product & Strategy Peer", "Architecture & Risk Peer", "Candidate (You)"]
-                      : ["HR Manager", "Technical Lead", "Senior Engineer", "Hiring Manager"]
-                    ).map((panelRole) => {
-                      const isSpeaking = activePanelRole === panelRole;
-                      return (
-                        <div
-                          key={panelRole}
-                          className={`rounded-lg border p-2.5 text-[11px] ${
-                            isSpeaking
-                              ? "border-emerald-500/60 bg-emerald-500/10 text-emerald-200"
-                              : "border-white/[0.08] bg-canvas/80 text-slate-300"
-                          }`}
-                        >
-                          <span className="font-semibold accent-text block">
-                            {panelRole.includes("You") ? panelRole : `${panelRole} (AI)`}
-                          </span>
-                          <span>
-                            {panelRole.includes("You")
-                              ? "Active Participant"
-                              : isSpeaking
-                              ? "Speaking Turn"
-                              : "Context Synced"}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             )}
 

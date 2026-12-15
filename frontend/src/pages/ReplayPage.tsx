@@ -106,7 +106,7 @@ export function ReplayPage() {
     const url = URL.createObjectURL(new Blob([resp.data], { type: "application/pdf" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `aurelia-prep-report-${sessionId.slice(0, 8)}.pdf`;
+    a.download = `interviewx-report-${sessionId.slice(0, 8)}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
   };

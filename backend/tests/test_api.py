@@ -265,7 +265,7 @@ def test_inr_razorpay_hmac_and_direct_upi(client: TestClient):
         s.RAZORPAY_KEY_SECRET = "secret_xyz_test"
         s.RAZORPAY_WEBHOOK_SECRET = "whsec_test"
         s.MERCHANT_UPI_ID = "founder@okicici"
-        s.MERCHANT_NAME = "Aurelia Prep"
+        s.MERCHANT_NAME = "InterviewX AI"
 
         mock_resp = MagicMock()
         mock_resp.status_code = 200
@@ -543,7 +543,7 @@ def test_full_signup_dossier_photo_preview_and_ai_prompt(client: TestClient, tmp
                 "experience": [
                     {
                         "role": "AI Engineering Intern",
-                        "company": "Techosis Labs",
+                        "company": "Nexus Cloud Labs",
                         "kind": "Internship",
                         "duration": "6 months",
                         "highlights": "Built semantic attack detection microservice.",
@@ -609,7 +609,7 @@ def test_full_signup_dossier_photo_preview_and_ai_prompt(client: TestClient, tmp
         sys_prompt_used = mocked_turn.call_args.args[0]
         assert "Aegis AI Firewall" in sys_prompt_used
         assert "Fabric Analytics Engineer" in sys_prompt_used
-        assert "Techosis Labs" in sys_prompt_used
+        assert "Nexus Cloud Labs" in sys_prompt_used
         assert "Achariya College of Engineering" in sys_prompt_used
         assert "National AI Hackathon" in sys_prompt_used
 
@@ -729,8 +729,8 @@ def test_database_url_normalizes_postgres_scheme():
     from sqlalchemy import create_engine
     from app.database.session import normalize_database_url
 
-    norm = normalize_database_url("postgres://user:pass@dpg-host/aurelia")
-    assert norm == "postgresql://user:pass@dpg-host/aurelia"
+    norm = normalize_database_url("postgres://user:pass@dpg-host/interviewx")
+    assert norm == "postgresql://user:pass@dpg-host/interviewx"
     assert normalize_database_url("sqlite:///./interviewx.db") == "sqlite:///./interviewx.db"
     # Verify SQLAlchemy loads the psycopg driver without ModuleNotFoundError
     pg_engine = create_engine(norm)
@@ -802,3 +802,50 @@ def test_architecture_review_and_answer_upgrader(client: TestClient):
         up = client.post(f"/api/v1/interviews/{sid}/upgrade-answers", headers=headers)
     assert up.status_code == 200
     assert up.json()["rewrites"][0]["executive_rewrite"].startswith("I placed")
+
+
+def test_websocket_webrtc_signaling_and_realtime_token_gate(client: TestClient):
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "webrtc@interviewx.ai",
+            "full_name": "WebRTC Tester",
+            "password": "StrongPassword!2026",
+        },
+    )
+    assert reg.status_code == 201
+    token = reg.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    sess = client.post(
+        "/api/v1/interviews",
+        headers=headers,
+        json={"title": "WebRTC Media Room", "interview_mode": "technical"},
+    )
+    assert sess.status_code == 201
+    sid = sess.json()["id"]
+
+    # OpenAI Realtime token endpoint handles missing key cleanly
+    with patch("app.services.avatar_provider.get_settings") as mock_s:
+        mock_s.return_value.OPENAI_API_KEY = ""
+        rt = client.post(f"/api/v1/interviews/{sid}/realtime-token", headers=headers)
+        assert rt.status_code == 200
+        assert rt.json()["configured"] is False
+
+    # WebSocket control plane acknowledges WebRTC candidate media publishing
+    with client.websocket_connect(f"/ws/interview/{sid}?token={token}") as ws:
+        hello = ws.receive_json()
+        assert hello["type"] == "connected"
+        ws.send_json(
+            {
+                "type": "webrtc_offer",
+                "sdp_len": 1240,
+                "video_published": True,
+                "audio_published": True,
+                "ice_state": "connected",
+            }
+        )
+        ack = ws.receive_json()
+        assert ack["type"] == "webrtc_offer_ack"
+        assert ack["video_published"] is True
+        assert ack["audio_published"] is True

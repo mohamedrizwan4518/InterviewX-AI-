@@ -1,11 +1,11 @@
 <div align="center">
 
 <!-- Animated Header -->
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0B132B,45:1F1F24,80:D4AF37,100:F59E0B&height=220&section=header&text=AURELIA%20PREP&fontSize=68&fontColor=FAF8F5&animation=fadeIn&fontAlignY=38&desc=Face%20the%20Interview.%20Master%20the%20Experience.%20Get%20Hired.&descAlignY=62&descSize=17" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0B132B,45:1F1F24,80:D4AF37,100:F59E0B&height=220&section=header&text=INTERVIEWX%20AI&fontSize=68&fontColor=FAF8F5&animation=fadeIn&fontAlignY=38&desc=Face%20the%20Interview.%20Master%20the%20Experience.%20Get%20Hired.&descAlignY=62&descSize=17" width="100%"/>
 
 <br>
 
-<img src="frontend/public/aurelia-logo.jpg" alt="Aurelia Prep Logo" width="110" style="border-radius:16px;" />
+<img src="frontend/public/interviewx-icon.svg" alt="InterviewX AI Logo" width="96" />
 
 <br><br>
 
@@ -24,7 +24,7 @@
 
 <br>
 
-<img src="https://img.shields.io/badge/Project-Aurelia%20Prep-0B132B?style=flat-square"/>
+<img src="https://img.shields.io/badge/Project-InterviewX%20AI-0B132B?style=flat-square"/>
 <img src="https://img.shields.io/badge/LLMs-Gemini%203.5%20%7C%20OpenAI-10B981?style=flat-square"/>
 <img src="https://img.shields.io/badge/Database-PostgreSQL%20%7C%20SQLite%20%7C%20Qdrant%20%7C%20Redis-D4AF37?style=flat-square"/>
 <img src="https://img.shields.io/badge/Access-100%25%20Free%20Launch-00C853?style=flat-square"/>
@@ -58,7 +58,7 @@
 
 Static question banks and basic text chatbots do not prepare candidates for the pressure, pacing, interruptions, and technical cross-questioning of real corporate interviews.
 
-**Aurelia Prep** (built by Techosis) delivers a complete corporate interview simulation inside a **Microsoft Teams & Google Meet style video interface**—combining **photorealistic WebRTC human avatars**, **role-specific interviewer voices & personalities**, **voice activity detection (VAD) barge-in**, **PDF/DOCX resume cross-questioning**, **an isolated Monaco coding studio**, and **transparent rubric evaluation reports**.
+**InterviewX AI** delivers a complete corporate interview simulation inside a **Microsoft Teams & Google Meet style video interface**—combining **photorealistic WebRTC human avatars (`@daily-co/daily-js`, `@heygen/liveavatar-web-sdk`, `simli-client`)**, **OpenAI Realtime WebRTC + Gemini voice failover**, **role-specific interviewer voices & personalities**, **voice activity detection (VAD) barge-in**, **PDF/DOCX resume cross-questioning**, **an isolated Monaco coding studio**, **interactive System Design Whiteboard**, and **transparent rubric evaluation reports**.
 
 > **Our vision:** Give every candidate access to realistic, ethical, corporate-grade interview preparation—completely free during our open launch.
 
@@ -94,7 +94,7 @@ Candidates preparing for technical, managerial, and HR interviews often struggle
 
 ### Our Approach
 
-**Aurelia Prep** unifies the entire recruitment preparation lifecycle into one executive enterprise workspace—connecting real-time WebRTC avatar streaming, dynamic Gemini/OpenAI reasoning with automatic failover, Qdrant vector RAG, and an isolated multi-language code sandbox.
+**InterviewX AI** unifies the entire recruitment preparation lifecycle into one executive enterprise workspace—connecting real-time WebRTC avatar streaming, dynamic Gemini/OpenAI reasoning with automatic failover, Qdrant vector RAG, and an isolated multi-language code sandbox.
 
 <div align="center">
 
@@ -420,7 +420,7 @@ npm test
 
 <div align="center">
 
-### 🎥 AURELIA PREP
+### 🎥 INTERVIEWX AI
 
 **Face the Interview. Master the Experience. Get Hired.**
 

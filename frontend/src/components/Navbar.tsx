@@ -44,13 +44,13 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-3 group">
           <img
-            src="/aurelia-logo.jpg"
-            alt="Aurelia Prep"
+            src="/interviewx-icon.svg"
+            alt="InterviewX AI"
             className="h-10 w-10 rounded-xl object-cover ring-1 ring-sky-400/40 shadow-[0_0_18px_rgba(56,189,248,0.35)] transition-transform group-hover:scale-105"
           />
           <div className="flex flex-col leading-none">
             <span className="font-display text-base font-extrabold tracking-tight text-white">
-              Aurelia <span className="hero-gradient-text">Prep</span>
+              InterviewX <span className="hero-gradient-text">AI</span>
             </span>
             <span className="text-[10px] font-medium tracking-wider text-slate-400 uppercase mt-0.5">
               AI Interview Studio

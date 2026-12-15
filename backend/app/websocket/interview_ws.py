@@ -88,6 +88,18 @@ async def interview_websocket(websocket: WebSocket, session_id: str, token: str 
 
             event_type = event.get("type")
 
+            if event_type in ("webrtc_offer", "webrtc_ice", "media_publish_status"):
+                await websocket.send_json(
+                    {
+                        "type": f"{event_type}_ack",
+                        "session_id": session.id,
+                        "video_published": bool(event.get("video_published", False)),
+                        "audio_published": bool(event.get("audio_published", False)),
+                        "ice_state": event.get("ice_state", "connected"),
+                    }
+                )
+                continue
+
             if event_type == "ping":
                 await websocket.send_json({"type": "pong"})
                 continue

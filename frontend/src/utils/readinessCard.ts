@@ -48,7 +48,7 @@ export function downloadReadinessCardPng(params: ReadinessCardParams): void {
   // Brand Header
   ctx.fillStyle = "#38bdf8";
   ctx.font = "bold 20px monospace";
-  ctx.fillText("AURELIA PREP · VERIFIED SIMULATION SCORECARD", 76, 98);
+  ctx.fillText("INTERVIEWX AI · VERIFIED SIMULATION SCORECARD", 76, 98);
 
   ctx.fillStyle = "#f8fafc";
   ctx.font = "bold 46px sans-serif";
@@ -116,13 +116,13 @@ export function downloadReadinessCardPng(params: ReadinessCardParams): void {
   ctx.fillStyle = "#64748b";
   ctx.font = "16px monospace";
   ctx.fillText(
-    "aurelia-prep.vercel.app  •  Face the Interview. Master the Experience. Get Hired.",
+    "interviewx.ai  •  Face the Interview. Master the Experience. Get Hired.",
     76,
     562
   );
 
   const link = document.createElement("a");
-  link.download = `aurelia-prep-readiness-${params.overallScore}.png`;
+  link.download = `interviewx-readiness-${params.overallScore}.png`;
   link.href = canvas.toDataURL("image/png");
   link.click();
 }

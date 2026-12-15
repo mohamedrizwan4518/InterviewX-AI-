@@ -38,12 +38,12 @@ function AuthShell({
       <div className="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-white/[0.08] bg-inset p-10">
         <Link to="/" className="flex items-center gap-3">
           <img
-            src="/aurelia-logo.jpg"
-            alt="Aurelia Prep"
+            src="/interviewx-icon.svg"
+            alt="InterviewX AI"
             className="h-10 w-10 rounded-xl object-cover ring-1 ring-sky-400/40 shadow-[0_0_18px_rgba(56,189,248,0.35)]"
           />
           <span className="font-display text-base font-extrabold text-white">
-            Aurelia <span className="hero-gradient-text">Prep</span>
+            InterviewX <span className="hero-gradient-text">AI</span>
           </span>
         </Link>
 
@@ -79,12 +79,12 @@ function AuthShell({
         <div className={`w-full ${wide ? "max-w-2xl" : "max-w-md"} space-y-6`}>
           <Link to="/" className="flex lg:hidden items-center gap-2.5 mb-6">
             <img
-              src="/aurelia-logo.jpg"
-              alt="Aurelia Prep"
+              src="/interviewx-icon.svg"
+              alt="InterviewX AI"
               className="h-9 w-9 rounded-xl object-cover ring-1 ring-sky-400/40 shadow-[0_0_16px_rgba(56,189,248,0.3)]"
             />
             <span className="font-display text-base font-extrabold text-white">
-              Aurelia <span className="hero-gradient-text">Prep</span>
+              InterviewX <span className="hero-gradient-text">AI</span>
             </span>
           </Link>
           <div>
@@ -183,7 +183,7 @@ export function LoginPage() {
       </form>
 
       <p className="text-xs text-slate-400">
-        New to Aurelia Prep?{" "}
+        New to InterviewX AI?{" "}
         <Link to="/register" className="font-semibold text-white hover:underline">
           Create Candidate Account
         </Link>

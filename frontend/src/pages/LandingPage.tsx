@@ -196,7 +196,7 @@ const FAQS = [
   },
   {
     q: "Can I interrupt the AI interviewer mid-sentence like a real call?",
-    a: "Yes. Aurelia Prep includes client-side Voice Activity Detection (VAD) and explicit barge-in handling over WebSockets so the interviewer stops speaking and yields the floor when you begin talking.",
+    a: "Yes. InterviewX AI includes client-side Voice Activity Detection (VAD) and explicit barge-in handling over WebSockets so the interviewer stops speaking and yields the floor when you begin talking.",
   },
   {
     q: "How are resumes and optional session recordings protected?",
@@ -1229,13 +1229,13 @@ export function LandingPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-3">
             <img
-              src="/aurelia-logo.jpg"
-              alt="Aurelia Prep"
+              src="/interviewx-icon.svg"
+              alt="InterviewX AI"
               className="h-10 w-10 rounded-xl object-cover ring-1 ring-sky-400/40 shadow-[0_0_18px_rgba(56,189,248,0.3)]"
             />
             <div>
               <span className="font-display font-extrabold text-sm text-white">
-                Aurelia <span className="hero-gradient-text">Prep</span>
+                InterviewX <span className="hero-gradient-text">AI</span>
               </span>
               <p className="text-[11px] text-slate-400">
                 Face the Interview. Master the Experience. Get Hired.

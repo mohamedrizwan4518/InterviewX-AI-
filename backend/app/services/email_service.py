@@ -47,11 +47,11 @@ def send_verification_email(to_email: str, full_name: str, token: str) -> bool:
     verify_url = f"{s.FRONTEND_URL.rstrip('/')}/login?verify_token={token}"
     body = (
         f"Hello {full_name},\n\n"
-        f"Welcome to Aurelia Prep. Verify your email address using this code:\n"
+        f"Welcome to InterviewX AI. Verify your email address using this code:\n"
         f"Verification Code: {token}\n\n"
         f"Or open: {verify_url}\n"
     )
-    return send_transactional_email(to_email, "Verify your Aurelia Prep account", body)
+    return send_transactional_email(to_email, "Verify your InterviewX AI account", body)
 
 
 def send_password_reset_email(to_email: str, token: str) -> bool:
@@ -59,8 +59,8 @@ def send_password_reset_email(to_email: str, token: str) -> bool:
     reset_url = f"{s.FRONTEND_URL.rstrip('/')}/forgot-password?token={token}"
     body = (
         "Hello,\n\n"
-        "Use the reset code below to set a new Aurelia Prep password (valid for 1 hour):\n"
+        "Use the reset code below to set a new InterviewX AI password (valid for 1 hour):\n"
         f"Reset Code: {token}\n\n"
         f"Or open: {reset_url}\n"
     )
-    return send_transactional_email(to_email, "Aurelia Prep Password Reset", body)
+    return send_transactional_email(to_email, "InterviewX AI Password Reset", body)

@@ -28,7 +28,7 @@ const savedLang =
 
 const savedTheme =
   typeof localStorage !== "undefined"
-    ? ((localStorage.getItem("aurelia_studio_theme") as StudioTheme | null) ?? "aurora-prism")
+    ? ((localStorage.getItem("interviewx_studio_theme") as StudioTheme | null) ?? "aurora-prism")
     : "aurora-prism";
 
 const initialTheme: StudioTheme = VALID_THEMES.includes(savedTheme) ? savedTheme : "aurora-prism";
@@ -48,7 +48,7 @@ export const useUiStore = create<UiState>((set) => ({
   },
   setTheme: (theme) => {
     if (typeof localStorage !== "undefined") {
-      localStorage.setItem("aurelia_studio_theme", theme);
+      localStorage.setItem("interviewx_studio_theme", theme);
     }
     if (typeof document !== "undefined") {
       document.documentElement.setAttribute("data-theme", theme);

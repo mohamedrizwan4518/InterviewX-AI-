@@ -231,7 +231,7 @@ export function BillingPage() {
               <span>Free Launch Access Active — ₹0 (All Features Included)</span>
             </div>
             <p className="text-slate-200 leading-relaxed">
-              Aurelia Prep is currently <strong>100% free of cost</strong>. All interview modes,
+              InterviewX AI is currently <strong>100% free of cost</strong>. All interview modes,
               photorealistic Tavus avatar interviews, Live Coding Studio, PDF evaluation reports, and
               AI Career Coach are unlocked for every user with no payment required.
             </p>

@@ -19,14 +19,14 @@ async def _get_or_create_interviewer_persona(
     interviewer: Interviewer | None,
     replica_id: str | None,
 ) -> str | None:
-    """Ensure Tavus uses a dedicated Aurelia Prep interviewer persona matched to the host's replica."""
+    """Ensure Tavus uses a dedicated InterviewX AI interviewer persona matched to the host's replica."""
     slug = interviewer.slug if interviewer else "corporate-host"
-    cache_key = f"tavus:aurelia_persona:{slug}:{replica_id or 'default'}"
+    cache_key = f"tavus:interviewx_persona:{slug}:{replica_id or 'default'}"
     cached = cache_service.get_json(cache_key)
     if cached and cached.get("persona_id"):
         return str(cached["persona_id"])
 
-    target_name = f"Aurelia Prep - {slug}"
+    target_name = f"InterviewX AI - {slug}"
     try:
         per_resp = await client.get("https://tavusapi.com/v2/personas?limit=50", headers=headers)
         if per_resp.status_code < 400:
@@ -44,7 +44,7 @@ async def _get_or_create_interviewer_persona(
     create_payload: dict[str, Any] = {
         "persona_name": target_name,
         "system_prompt": (
-            f"You are {role_name}, an AI-generated {role_title} at Aurelia Prep specializing in {specialty}. "
+            f"You are {role_name}, an AI-generated {role_title} at InterviewX AI specializing in {specialty}. "
             "Conduct a realistic, respectful corporate interview. Clearly acknowledge you are AI-generated when greeting, "
             "listen closely to the candidate's answers, and ask incisive contextual follow-up questions."
         ),
@@ -168,12 +168,12 @@ async def _start_tavus_cvi(
             host_name = interviewer.name if interviewer else "your AI interviewer"
             host_role = interviewer.role_title if interviewer else "Corporate Interviewer"
             greeting = (
-                f"Hello! I am {host_name}, your AI-generated {host_role} at Aurelia Prep. "
+                f"Hello! I am {host_name}, your AI-generated {host_role} at InterviewX AI. "
                 f"Welcome to your {session.interview_mode.replace('_', ' ')} session. "
                 "To get started, could you briefly introduce yourself?"
             )
             payload: dict[str, Any] = {
-                "conversation_name": f"Aurelia Prep - {session.title}",
+                "conversation_name": f"InterviewX AI - {session.title}",
                 "conversational_context": conversational_context[:4000],
                 "custom_greeting": greeting,
                 "properties": {

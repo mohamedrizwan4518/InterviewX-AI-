@@ -81,7 +81,7 @@ export function DashboardPage() {
 
   const [variant, setVariant] = useState<DashboardVariant>(() => {
     if (typeof localStorage !== "undefined") {
-      const saved = localStorage.getItem("aurelia_dashboard_variant");
+      const saved = localStorage.getItem("interviewx_dashboard_variant");
       if (saved === "hologram" || saved === "emerald" || saved === "cyber") return saved;
     }
     return "hologram";
@@ -90,7 +90,7 @@ export function DashboardPage() {
   const switchVariant = (v: DashboardVariant) => {
     setVariant(v);
     if (typeof localStorage !== "undefined") {
-      localStorage.setItem("aurelia_dashboard_variant", v);
+      localStorage.setItem("interviewx_dashboard_variant", v);
     }
   };
 
@@ -243,12 +243,12 @@ export function DashboardPage() {
             <div className="space-y-6">
               <div className="flex items-center gap-2.5 px-2 pt-1">
                 <img
-                  src="/aurelia-logo.jpg"
-                  alt="Aurelia Prep"
+                  src="/interviewx-icon.svg"
+                  alt="InterviewX AI"
                   className="h-9 w-9 rounded-xl object-cover ring-1 ring-sky-400/40"
                 />
                 <div className="leading-tight">
-                  <div className="font-display text-sm font-extrabold text-white">Aurelia Prep</div>
+                  <div className="font-display text-sm font-extrabold text-white">InterviewX AI</div>
                   <div className="font-mono text-[10px] text-slate-400">SPATIAL SUITE</div>
                 </div>
               </div>

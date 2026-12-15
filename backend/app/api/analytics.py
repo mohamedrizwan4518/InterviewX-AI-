@@ -80,7 +80,7 @@ def download_session_pdf_report(
     page = doc.new_page(width=595, height=842)
 
     lines = [
-        "AURELIA PREP — PERFORMANCE EVALUATION REPORT",
+        "INTERVIEWX AI — PERFORMANCE EVALUATION REPORT",
         "Tagline: Face the Interview. Master the Experience. Get Hired.",
         "",
         f"Candidate: {current_user.full_name} ({current_user.email})",
@@ -124,7 +124,7 @@ def download_session_pdf_report(
             if y > 790:
                 page = doc.new_page(width=595, height=842)
                 y = 50
-            fontsize = 13 if raw_line.startswith("AURELIA") else 10
+            fontsize = 13 if raw_line.startswith("INTERVIEWX") else 10
             page.insert_text((45, y), chunk, fontsize=fontsize)
             y += 16
 
@@ -134,5 +134,5 @@ def download_session_pdf_report(
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'attachment; filename="aurelia-prep-report-{session.id[:8]}.pdf"'},
+        headers={"Content-Disposition": f'attachment; filename="interviewx-report-{session.id[:8]}.pdf"'},
     )
