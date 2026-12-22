@@ -17,6 +17,8 @@ services:
     envVars:
       - key: ENVIRONMENT
         value: production
+      - key: MAINTENANCE_MODE
+        value: "false"
       - key: SECRET_KEY
         generateValue: true
       - key: BILLING_ENABLED
