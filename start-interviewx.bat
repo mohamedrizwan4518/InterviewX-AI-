@@ -19,9 +19,9 @@ if errorlevel 1 (
 
 if not exist "%~dp0backend\.venv\Scripts\python.exe" (
     set "PY_CMD="
-    where python >nul 2>&1 && set "PY_CMD=python"
+    python -c "import sys" >nul 2>&1 && set "PY_CMD=python"
     if not defined PY_CMD (
-        where py >nul 2>&1 && set "PY_CMD=py -3"
+        py -3 -c "import sys" >nul 2>&1 && set "PY_CMD=py -3"
     )
     if not defined PY_CMD (
         echo [ERROR] Python 3.12+ is not installed or not in PATH.
